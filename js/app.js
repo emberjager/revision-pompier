@@ -88,7 +88,7 @@ const visQ = () => { const off = S.srcOff.off, l = lvQ(); if(!off.length) return
 const visM = () => { const off = S.srcOff.off, l = MULTI.filter(lvOk); if(!off.length) return l; const r = l.filter(q => !off.includes(srcOf(q))); return r.length ? r : l; };
 const visO = () => { const off = S.srcOff.off, l = ORDRE.filter(lvOk); if(!off.length) return l; const r = l.filter(q => !off.includes(srcOf(q))); return r.length ? r : l; };
 const visF = () => visQ().map(cardOf);
-const themesForLevel = () => Object.keys(TH).filter(t => visQ().some(q=>q.t===t));
+const themesForLevel = () => { const has = new Set(visQ().map(q=>q.t)); return Object.keys(TH).filter(t => has.has(t)); };
 const activeThemes = () => { const avail = themesForLevel(); const sel = S.themes.filter(t=>avail.includes(t)); return sel.length?sel:avail; };
 const shuffle = (a, rnd=Math.random) => { a=[...a]; for(let i=a.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
 const seeded = sd => () => { sd = (sd + 0x6D2B79F5) | 0; let x = Math.imul(sd ^ sd >>> 15, 1 | sd); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
@@ -1221,7 +1221,7 @@ function qtStart(){
   qTimer = setInterval(tickT, 200); tickT();
 }
 function vQcm(){
-  const actQ = visQ().filter(q=>activeThemes().includes(q.t)), nDue = actQ.filter(q=>isDue(S.qp[q.id])).length, nFav = actQ.filter(q=>isFav(q.id)).length;
+  const actT = activeThemes(), actQ = visQ().filter(q=>actT.includes(q.t)), nDue = actQ.filter(q=>isDue(S.qp[q.id])).length, nFav = actQ.filter(q=>isFav(q.id)).length;
   if(!quiz) return `
     <section style="display:grid;gap:8px"><span class="label">QCM · ${LV[S.obj]}</span><h2>Lancer un quiz</h2><p class="lead">Choisis les thèmes ou un GTO/GDO précis, le nombre de questions et les questions à travailler. Correction et explication après chaque réponse, juste ou fausse, puis correction détaillée à la fin.</p></section>
     <div class="panel">
@@ -1310,7 +1310,7 @@ function vQcm(){
     ${good && !q.gen?`<div class="conf"><span>Tu étais :</span><div class="chips" id="qconf"><button type="button" class="chip" data-c="sur" aria-pressed="${it.conf!=="hes"}">Sûr</button><button type="button" class="chip" data-c="hes" aria-pressed="${it.conf==="hes"}">Hésitant <kbd class="kbd-hint">H</kbd></button></div></div>`:""}
     <p class="srs muted">${srsNext(q, it)}</p>
     <div class="row"><button type="button" class="btn primary" id="qnext">${quiz.i+1<n?"Question suivante":"Voir le résultat"}</button><span class="muted kbd-hint" style="font-size:.85rem">Entrée ou Espace</span></div>`
-    :`<p class="muted kbd-hint" style="font-size:.85rem">${fmt==="vf" ? "Touche 1 = vrai, 2 = faux" : fmt==="multi" ? "Touches 1 à 4 pour cocher, Entrée pour valider" : fmt==="ordre" ? "Flèches ↑ ↓ sur une étape pour la déplacer, Entrée pour valider" : fmt==="txt" ? "Tape les chiffres puis Entrée" : "Touches 1 à 4 ou A à D pour répondre"}${q.gen?"":" · F favori"} · S signaler</p>`}
+    :`<p class="muted kbd-hint" style="font-size:.85rem">${fmt==="vf" ? "Touche 1 = vrai, 2 = faux" : fmt==="multi" ? `Touches 1 à ${it.order.length} pour cocher, Entrée pour valider` : fmt==="ordre" ? "Flèches ↑ ↓ sur une étape pour la déplacer, Entrée pour valider" : fmt==="txt" ? "Tape les chiffres puis Entrée" : "Touches 1 à 4 ou A à D pour répondre"}${q.gen?"":" · F favori"} · S signaler</p>`}
     <div class="qtools">
       ${q.gen ? "" : `<button type="button" class="btn" id="qfav" aria-pressed="${fav}" title="Mettre en favori (touche F)">${fav?"★ En favori":"☆ Favori"}</button>`}
       <button type="button" class="btn" id="qrep" ${quiz.repOpen?'aria-expanded="true"':""} title="Signaler une erreur ou un doute (touche S)">${reported?"⚑ Signalée":"⚑ Signaler"}</button>
@@ -1537,7 +1537,7 @@ function cardItem(c, kind, s, sd){
   return {...c, kind, s, sd};
 }
 function startDeck(){
-  let pool = visF().filter(f=>activeThemes().includes(f.t));
+  const actT = activeThemes(); let pool = visF().filter(f=>actT.includes(f.t));
   if(cardFmt==="vf") pool = pool.filter(c=>canVf(c.q));
   if(cardMode==="todo"){
     const due = pool.filter(f=>S.fs[f.id] && isDue(S.fs[f.id])), fresh = shuffle(pool.filter(f=>!S.fs[f.id])).slice(0, CARD_NEW);

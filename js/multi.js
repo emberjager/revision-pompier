@@ -1,5 +1,5 @@
 // Questions à plusieurs bonnes réponses (format concours : cocher toutes les bonnes réponses).
-// o = 4 propositions, ok = indices des bonnes réponses. Source en fin d'explication.
+// o = 3 à 6 propositions, ok = indices des bonnes réponses. Source en fin d'explication.
 const QMULTI=(()=>{
 const S={
  cis:"(CGCT, art. R1424-39 ; Règlement opérationnel SDIS 83, 2026)",
@@ -23,7 +23,9 @@ const S={
  route:"(GDO Opérations de secours en milieu routier 2025)",
  gdofdf:"(GDO Feux de forêts et d'espaces naturels 2021)",
  gtofdf:"(GTO Lutte contre les feux de forêts et d'espaces naturels 2021)",
- cmd:"(GDO Exercice du commandement et conduite des opérations 2020)"
+ cmd:"(GDO Exercice du commandement et conduite des opérations 2020)",
+ pse:"(Références techniques nationales PSE 2026)",
+ cgfp:"(Code général de la fonction publique)"
 };
 const M=(q,o,ok,e,s)=>({q,o,ok,e:e+" "+S[s]});
 return {
@@ -41,7 +43,35 @@ M("Une victime saigne du nez. Quels gestes sont adaptés ?",["La faire se mouche
 M("Nombreuses victimes : quels points provisoires le premier COS définit-il lors de sa reconnaissance ?",["Un point de regroupement des moyens (PRM)","Un point de rassemblement des victimes (PRV)","Un poste de commandement de site","Un centre d'accueil des familles"],[0,1],
  "La reconnaissance initiale comprend la définition d'un PRM et d'un PRV provisoires.","ssuap"),
 M("Quels états utilisent les primo-intervenants pour catégoriser une victime ?",["L'état léger (EL)","L'état grave (EG)","L'état stable (ES)","L'état critique (EC)"],[0,1],
- "La catégorisation des primo-intervenants repose sur l'état clinique : état léger (EL) ou état grave (EG).","ssuap")
+ "La catégorisation des primo-intervenants repose sur l'état clinique : état léger (EL) ou état grave (EG).","ssuap"),
+M("Adulte en détresse respiratoire : quels signes peut-on observer ?",["Un tirage","Des sueurs","Une cyanose","Une fréquence supérieure à 30 mouvements par minute","Une SpO2 à 98 %"],[0,1,2,3],
+ "Tirage, sueurs, cyanose, fréquence respiratoire au-dessus de 30 : la détresse est là. Côté SpO2, l'alerte est sous 94 % (sous 89 % chez l'insuffisant respiratoire chronique).","pse"),
+M("Quelles valeurs sont anormales chez un adulte au repos et font craindre une détresse circulatoire ?",["Pouls à 130 par minute","Pouls à 35 par minute","Pression systolique à 80 mmHg","Pouls à 75 par minute"],[0,1,2],
+ "Signes chiffrés de la détresse circulatoire chez l'adulte : pouls au-dessus de 120 ou sous 40 par minute, pression artérielle systolique sous 90 mmHg.","pse"),
+M("Mesure du temps de recoloration cutanée (TRC) : quelles affirmations sont exactes ?",["On appuie sur la pulpe du doigt ou le lit de l'ongle","La pression dure environ 3 secondes","Au-delà de 2 secondes, il est anormal","Au-delà de 5 secondes seulement, il est anormal"],[0,1,2],
+ "On comprime 3 secondes la pulpe ou le lit de l'ongle, on relâche et on compte : la couleur doit revenir en moins de 2 secondes.","pse"),
+M("Fréquence cardiaque au repos : quelles correspondances sont exactes ?",["Adulte : 60 à 100","Enfant : 70 à 140","Nourrisson : 100 à 160","Nouveau-né : 60 à 100"],[0,1,2],
+ "Plus la victime est jeune, plus le cœur bat vite : adulte 60-100, enfant 70-140, nourrisson 100-160, nouveau-né 120-160.","pse"),
+M("Accident ischémique transitoire (AIT) : quelles affirmations sont exactes ?",["Ses signes sont les mêmes que ceux d'un AVC","Ses signes disparaissent spontanément","Il peut annoncer un AVC","Il est sans gravité : pas besoin de transmettre un bilan"],[0,1,2],
+ "L'AIT donne les signes d'un AVC puis régresse seul, en quelques secondes à quelques minutes, une heure au plus. C'est un signal d'alarme : l'AVC peut suivre.","pse"),
+M("Prise en charge d'un enfant : quelles attitudes sont adaptées ?",["Se mettre à sa hauteur","Lui parler directement avec des mots simples","Associer les parents","Lui laisser son doudou ou une peluche","Lui dire que ça ne fera pas mal, même si c'est faux"],[0,1,2,3],
+ "À hauteur d'enfant, avec des mots simples et vrais, en associant les parents et le doudou. On ne lui ment pas : il perdrait confiance.","pse"),
+M("Avec un enfant choqué par un événement, que faut-il éviter ?",["Le forcer à parler","Banaliser ou dramatiser ce qu'il vit","Le menacer pour qu'il coopère","Lui expliquer simplement ce qu'on fait"],[0,1,2],
+ "On ne force pas la parole, on ne banalise pas, on ne dramatise pas, on ne menace pas. Expliquer ses gestes avec des mots simples le rassure.","pse"),
+M("Victime en hypothermie : quelles affirmations sont exactes ?",["L'hypothermie commence sous 35 °C","En hypothermie légère, la victime est consciente et frissonne","En hypothermie modérée ou sévère, les frissons ont disparu","Plus la victime est froide, plus elle frissonne"],[0,1,2],
+ "Sous 35 °C, on parle d'hypothermie. De 35 à 32 °C, la victime est consciente et frissonne ; en dessous de 32 °C, les frissons cessent et une rigidité apparaît.","pse"),
+M("Victime en hypothermie modérée ou sévère : quels gestes sont corrects ?",["L'allonger","La mobiliser avec précaution, sans à-coups","Administrer de l'oxygène","La faire marcher pour la réchauffer"],[0,1,2],
+ "Cette victime est très instable : un mouvement brusque peut provoquer un arrêt cardiaque. On l'allonge, on limite et on adoucit les mobilisations, on donne de l'oxygène et on la réchauffe.","pse"),
+M("Coup de chaleur grave : quelles affirmations sur l'immersion dans un bain froid sont exactes ?",["La tête reste hors de l'eau","On brasse l'eau","On vise une température sous 39 °C","On immerge aussi une victime qui convulse"],[0,1,2],
+ "Bain frais, froid ou glacé, corps immergé, tête hors de l'eau, eau brassée, jusqu'à passer sous 39 °C. Jamais pour une victime en arrêt cardiaque ou qui convulse.","pse"),
+M("Coup de chaleur : quels moyens simples refroidissent la victime ?",["Pulvériser de l'eau à température ambiante","Ventiler la victime","Poser de la glace aux aines et aux aisselles, sans contact direct avec la peau","La couvrir d'une couverture de survie"],[0,1,2],
+ "Eau pulvérisée, ventilation, linges humides, glace enveloppée aux aines, aux aisselles et à la nuque : on aide le corps à perdre sa chaleur. Une couverture ferait l'inverse.","pse"),
+M("Nombreuses victimes, repérage secouriste : quelles couleurs sont bien attribuées ?",["Rouge : hémorragie","Rouge : inconsciente et respire après libération des voies aériennes","Jaune : consciente, sans détresse vitale, incapable de se déplacer seule","Vert : consciente avec une détresse vitale"],[0,1,2],
+ "Rouge : hémorragie, détresse vitale, ou inconscience avec respiration. Jaune : pas de détresse vitale mais ne se déplace pas seul. Vert : sans détresse vitale et peut se déplacer, seul ou aidé.","pse"),
+M("Personne en crise agitée : quelles attitudes aident à l'apaiser ?",["Garder une voix calme et un débit lent","Éviter les gestes brusques","L'inviter à s'exprimer","La contredire si ses propos sont incohérents"],[0,1,2],
+ "Voix calme, débit lent, gestes posés, invitation à s'exprimer. Si la personne hallucine ou tient des propos incohérents, on ne la contredit pas.","pse"),
+M("Personne en situation de crise, contact possible : comment la protéger ?",["Choisir un lieu à l'écart de la source de stress","L'éloigner de l'entourage s'il aggrave la crise","La surveiller en permanence","La laisser seule un moment pour qu'elle se calme"],[0,1,2],
+ "On s'écarte de la source de stress, on sépare au besoin la victime de son entourage et on la surveille constamment. On ne la laisse jamais seule.","pse")
 ],
 inc:[
 M("Quelles sont des voies de pénétration des toxiques des fumées ?",["L'inhalation","L'ingestion","La voie percutanée","La voie oculaire"],[0,1,2,3],
@@ -77,7 +107,37 @@ M("Gros volume, feu développé : quels effets a une ventilation d'attaque ?",["
 M("Un dégagement d'urgence n'est justifié que si le danger est :",["Réel","Immédiat","Contrôlable","Vital"],[0,1,3],
  "Le dégagement d'urgence n'est justifié que si le danger est réel, immédiat, vital et NON contrôlable.","sauv"),
 M("Qui peut déclencher le signal d'évacuation d'urgence ?",["Le COS","L'officier sécurité","Un chef de secteur","N'importe quel équipier"],[0,1,2],
- "Il est déclenché sur ordre du COS, de l'officier sécurité ou d'un chef de secteur.","sauvg")
+ "Il est déclenché sur ordre du COS, de l'officier sécurité ou d'un chef de secteur.","sauvg"),
+M("Marquage des portes pendant une reconnaissance, selon l'exemple du GTO : quelles affirmations sont exactes ?",["Un seul trait : reconnaissance en cours","Une croix : reconnaissance effectuée","Une croix entourée : seconde reconnaissance effectuée","La marque se fait en haut de la porte"],[0,1,2],
+ "Un trait en entrant, un second en sortant pour former la croix, un cercle autour après la seconde reconnaissance. La marque se fait en partie basse, où elle reste visible malgré la fumée.","vicie"),
+M("Avant d'engager un binôme sous ARI, quelles conditions minimales doivent être réunies ?",["Pression au moins égale à la pression nominale moins 10 %","Contrôle croisé effectué","Enregistrement effectué","Itinéraire de repli facilement identifiable","Présence d'un officier sur place"],[0,1,2,3],
+ "Bouteille à 270 bar au moins pour 300 bar nominal, contrôle croisé, enregistrement, itinéraire de repli identifiable et moyen de communication. La présence d'un officier n'en fait pas partie.","vicie"),
+M("Que comprend l'enregistrement d'un binôme avant son engagement sous ARI ?",["Le nom des porteurs","La pression à l'engagement","L'heure d'entrée, autant que possible","La remise des clés de balise de détresse","Le groupe sanguin des porteurs"],[0,1,2,3],
+ "Noms, pression, heure d'entrée et clés des balises avec leurs plaques : le contrôleur ou le chef d'agrès sait qui est dedans et avec combien d'air. À refaire à chaque réengagement.","vicie"),
+M("Méthode AIDES : quelles lettres sont correctement développées ?",["A : accéder","I : isoler","D : désenfumer","E : éteindre","S : sauver ou sortir"],[0,1,2,4],
+ "AIDES = Accéder, Isoler, Désenfumer, Explorer, Sauver ou Sortir. Le E n'est pas « éteindre » : cette exploration se fait sans moyen hydraulique.","vicie"),
+M("Méthode AIDES : quelles règles s'appliquent ?",["On entre par l'extérieur, pièce par pièce","On sonde le plancher avant d'entrer","Le second sapeur-pompier reste à l'ouvrant et guide","On peut l'employer dans la pièce où se trouve le foyer"],[0,1,2],
+ "On passe par l'ouvrant, on sonde le plancher, le second reste à l'ouvrant et guide avec la caméra thermique. La méthode vise des pièces modestes, comme des chambres, jamais le local du foyer.","vicie"),
+M("Méthode AIDES : pourquoi refermer vite la porte intérieure de la pièce ?",["Pour isoler la pièce du reste du bâtiment","Pour désenfumer ensuite par l'ouvrant","Pour empêcher les autres binômes d'entrer"],[0,1],
+ "Après avoir regardé derrière la porte, on la ferme : la pièce est isolée, puis elle se désenfume par l'ouvrant laissé ouvert.","vicie"),
+M("Quel comportement doit adopter le porte-lance à l'attaque ?",["Se tenir le plus bas possible","Progresser par bonds successifs","Se ménager un itinéraire de repli","N'utiliser que l'eau nécessaire","Se placer entre le foyer et le sortant"],[0,1,2,3],
+ "Bas, par bonds, avec un repli possible et sans gaspiller l'eau. Il évite le trajet du tirage : entre le foyer et le sortant, il serait sur le chemin des fumées chaudes.","ext"),
+M("Couleur des poteaux d'incendie sans coffre : quelles affirmations sont exactes ?",["80 mm : entièrement rouge","100 mm : rouge avec une partie du capot grise","150 mm : rouge avec une partie du capot jaune","150 mm : entièrement jaune"],[0,1,2],
+ "Rouge pour tous ; une partie grise signale le 100 mm, une partie jaune le 150 mm. Du jaune sur au moins la moitié de la surface signale autre chose : un réseau surpressé ou additivé.","ext"),
+M("Qu'est-ce qui augmente la fréquence cardiaque du porteur d'ARI ?",["Le travail respiratoire sous ARI","Le travail musculaire","La chaleur de l'environnement","Le stress","Le port des gants"],[0,1,2,3],
+ "Respirer sous ARI, l'effort, la chaleur et le stress s'additionnent. Résultat : épuisement plus rapide, déshydratation et hypoglycémie.","vicie"),
+M("Quelles contraintes entraîne le port d'un appareil de protection respiratoire ?",["Un champ de vision réduit","Une communication plus difficile","Une baisse de la perception de l'environnement","Une meilleure concentration"],[0,1,2],
+ "L'appareil réduit le champ de vision, la perception et la communication. Le GTO cite aussi des difficultés de concentration, pas une amélioration.","vicie"),
+M("Filtres anti-aérosols : quelles affirmations sont exactes ?",["Un filtre P1 arrête 80 % des aérosols","Un filtre P2 arrête 94 % des aérosols","Un filtre P3 arrête 99,95 % des aérosols","Un filtre ne se colmate jamais"],[0,1,2],
+ "P1 : 80 %, P2 : 94 %, P3 : 99,95 %. Tous se colmatent à l'usage : si l'air passe plus difficilement, on quitte immédiatement la zone dangereuse.","vicie"),
+M("Binôme de sécurité : quelles affirmations sont exactes ?",["Il est engagé sur ordre du chef d'agrès ou du contrôleur","Ses missions se limitent à la sécurité et au sauvetage","Il assiste aux briefings du chef d'agrès","Il aide à établir les tuyaux en attendant"],[0,1,2],
+ "Il reste disponible à 100 % : tuyaux et contrôle de l'ouvrant vont à un autre binôme. S'il est engagé, on désigne au plus tôt un nouveau binôme de sécurité.","vicie"),
+M("Le véhicule sert de point d'amarrage : quelles précautions prendre ?",["Arrêter le moteur et retirer la clé","Engager une vitesse","Serrer le frein de parking","Caler les roues","Laisser le moteur tourner"],[0,1,2,3],
+ "Moteur arrêté, clé retirée, vitesse engagée, frein serré, roues calées : personne ne doit pouvoir déplacer le véhicule pendant la manœuvre.","sauv"),
+M("Échelle à crochets : quelles affirmations sont exactes ?",["Elle se suspend par ses crochets","Elle ne supporte qu'une seule personne","Elle permet de progresser d'étage en étage par la façade","Elle s'utilise appuyée sur le pied de ses montants"],[0,1,2],
+ "Elle travaille toujours suspendue, jamais appuyée sur ses pieds, avec une seule personne dessus. On monte de balcon en balcon ou de fenêtre en fenêtre.","sauv"),
+M("Quand emploie-t-on l'échelle à crochets ?",["Les escaliers sont absolument impraticables","Une autre échelle ne peut pas être employée, par exemple dans une cour intérieure","À chaque reconnaissance, par principe","Pour servir de brancard"],[0,1],
+ "C'est un moyen de dernier recours : communications existantes impraticables, et aucune autre échelle possible (cour intérieure, impasse).","sauv")
 ],
 div:[
 M("Quelles sont les conditions d'une réquisition ?",["Une urgence avérée","Une atteinte à l'ordre public","L'échec ou l'absence de moyens conventionnels","L'accord écrit du propriétaire"],[0,1,2],
@@ -181,7 +241,13 @@ M("Sur quoi se fonde l'arrêté du préfet qui crée et classe les centres d'inc
 M("Quelles sont des qualités physiques fondamentales du sapeur-pompier selon le GDO ?",["La force","L'endurance","La souplesse","La taille"],[0,1,2],
  "Le maintien d'une condition physique adaptée repose sur la force, l'endurance, la souplesse, l'adresse et la vitesse.","cmd"),
 M("Quelles récompenses peuvent recevoir les sapeurs-pompiers pour des actes de courage et de dévouement ?",["Une lettre de félicitations","La médaille pour actes de courage et de dévouement","Une citation","Une promotion automatique au grade supérieur"],[0,1,2],
- "Les sapeurs-pompiers qui accomplissent des actes de courage et de dévouement peuvent recevoir des récompenses : lettres de félicitations, médaille pour actes de courage et dévouement, citation.","cmd")
+ "Les sapeurs-pompiers qui accomplissent des actes de courage et de dévouement peuvent recevoir des récompenses : lettres de félicitations, médaille pour actes de courage et dévouement, citation.","cmd"),
+M("Quelles obligations s'imposent à un agent public dans l'exercice de ses fonctions ?",["Dignité","Impartialité","Intégrité","Probité","Appartenance à un syndicat"],[0,1,2,3],
+ "L'agent public exerce ses fonctions avec dignité, impartialité, intégrité et probité (article L121-1). Se syndiquer est un droit, pas une obligation.","cgfp"),
+M("Neutralité et laïcité de l'agent public : quelles affirmations sont exactes ?",["Il traite toutes les personnes de façon égale","Il ne manifeste pas ses opinions religieuses dans ses fonctions","Il choisit les usagers qu'il aide selon leurs convictions"],[0,1],
+ "L'article L121-2 impose la neutralité, le respect de la laïcité et l'égalité de traitement des personnes.","cgfp"),
+M("Discrétion professionnelle : que couvre-t-elle ?",["Les faits connus dans l'exercice des fonctions","Les documents connus dans l'exercice des fonctions","Les informations connues dans l'exercice des fonctions","Seulement les documents marqués « secret »"],[0,1,2],
+ "L'article L121-7 vise tous les faits, informations ou documents connus par les fonctions. Seule une décision expresse de l'autorité peut en délier l'agent.","cgfp")
 ]
 };
 })();
