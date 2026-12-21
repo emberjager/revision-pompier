@@ -469,3 +469,21 @@ a.btn{color:inherit}
 .oitem.drag{position:relative;z-index:1;cursor:grabbing;border-color:var(--ink);background:var(--sunk);box-shadow:0 6px 16px rgba(0,0,0,.18)}
 .oitem.right{background:var(--ok-soft);border-color:var(--ok);cursor:default}
 .oitem.wrong{background:var(--bad-soft);border-color:var(--bad);cursor:default}
+
+/* Examen blanc : détail du barème, résultat et correction 2025 */
+.exrules{background:var(--sunk);border-radius:8px;padding:12px 14px;font-size:.94rem}
+.exrules p{margin:0 0 6px}
+.exrules div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+.exrules b{flex:none;white-space:nowrap}
+.exline{display:grid;grid-template-columns:1fr auto;gap:4px 12px}
+.exline .bar{grid-column:1/-1}
+.bar i.ko{background:var(--bad)}
+.bar i.none{background:var(--muted)}
+.tag.mid{background:var(--hivis);color:#1b1c1f}
+.corbox{display:grid;gap:6px;margin:8px 0}
+.corbox div{display:flex;justify-content:space-between;gap:10px;border:1px solid var(--line);border-radius:8px;padding:9px 12px}
+.corbox b{flex:none;color:var(--ok)}
+.corbox .ok{background:var(--ok-soft);border-color:var(--ok)}
+.corbox .miss{border:2px dashed var(--ok)}
+.corbox .ko{background:var(--bad-soft);border-color:var(--bad)}
+.corbox .ko b{color:var(--bad)}

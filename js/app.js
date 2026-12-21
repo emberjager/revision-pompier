@@ -1351,9 +1351,10 @@ function corrList(items, title){
   const isOk = it => it.good ?? it.a===0, none = it => it.a===null || it.a===undefined || (Array.isArray(it.a) && !it.a.length);
   const opt = (it,i) => (it.ann ? "ABCDEF"[i]+". " : "")+it.q.o[i];
   const bad = items.filter(it=>!isOk(it)), good = items.filter(isOk);
-  const li = it => `<li><p>${it.q.t?badge(it.q.t):""} ${it.q.q}</p>${isOk(it)?"":`<p class="yours">${none(it)?"Sans réponse":"Ta réponse : "+(it.as||(Array.isArray(it.a)?it.a.slice().sort().map(i=>opt(it,i)).join(" ; "):it.q.o[it.a]))}</p>`}<p>${isOk(it)?"✓ ":""}${(it.ok||[0]).map(i=>opt(it,i)).join(it.q.ordre ? " → " : " ; ")}</p>${it.q.d?`<p class="muted" style="margin:0">⚠ Correction incertaine</p>`:""}${explainBody(it.q)}</li>`;
+  const boxes = it => { const s = it.a||[]; return `<div class="corbox">${(it.order||it.q.o.map((_,i)=>i)).map(i=>{ const k = it.ok.includes(i), c = s.includes(i); return `<div class="${k?(c?"ok":"miss"):c?"ko":""}"><span>${it.q.o[i]}</span>${k?`<b>${c?"✓ Cochée":"Oubliée"}</b>`:c?"<b>✗ À ne pas cocher</b>":""}</div>`; }).join("")}</div>`; };
+  const li = it => it.part!==undefined && it.q.multi && !isOk(it) && !none(it) ? `<li><p>${it.q.t?badge(it.q.t):""} <span class="tag ${it.part?"mid":"bad"}">${it.part?"Partiel, 0,5 point":"Faux, 0 point"}</span> ${it.q.q}</p>${boxes(it)}${explainBody(it.q)}</li>` : `<li><p>${it.q.t?badge(it.q.t):""} ${it.q.q}</p>${isOk(it)?"":`<p class="yours">${none(it)?"Sans réponse":"Ta réponse : "+(it.as||(Array.isArray(it.a)?it.a.slice().sort().map(i=>opt(it,i)).join(" ; "):it.q.o[it.a]))}</p>`}<p>${isOk(it)?"✓ ":""}${(it.ok||[0]).map(i=>opt(it,i)).join(it.q.ordre ? " → " : " ; ")}</p>${it.q.d?`<p class="muted" style="margin:0">⚠ Correction incertaine</p>`:""}${explainBody(it.q)}</li>`;
   return `<section style="display:grid;gap:10px"><h3>${title}</h3>
-    ${bad.length?`<p class="muted">${bad.length} erreur${bad.length>1?"s":""} à retenir :</p><ul class="errlist">${bad.map(li).join("")}</ul>`:`<p class="muted">Aucune erreur.</p>`}
+    ${bad.length?`<p class="muted">${bad.length} ${bad.some(it=>it.part)?"question"+(bad.length>1?"s":"")+" à revoir":"erreur"+(bad.length>1?"s":"")+" à retenir"} :</p><ul class="errlist">${bad.map(li).join("")}</ul>`:`<p class="muted">Aucune erreur.</p>`}
     ${good.length?`<details class="fiche corr"><summary>Revoir les ${good.length} bonne${good.length>1?"s":""} réponse${good.length>1?"s":""} et leur explication</summary><ul class="errlist">${good.map(li).join("")}</ul></details>`:""}
   </section>`;
 }
@@ -1674,6 +1675,14 @@ let exSetup = {n:20, min:30, f:"libre", bar:false};
 const exSel = it => Array.isArray(it.a) ? it.a : (it.a===null || it.a===undefined ? [] : [it.a]);
 const exAns = it => exSel(it).length > 0;
 function exGood(it){ const s = exSel(it), k = it.ok || [0]; return s.length===k.length && k.every(i=>s.includes(i)); }
+/* Barèmes de l'examen blanc. "25" = QCM équipier SPV du sujet 2025 : 1 / 0,5 (au moins la moitié des bonnes, aucune fausse) / 0, jamais de points retirés. */
+const EX_BAR = {
+  "0":{n:"Simple", d:"Une seule bonne réponse par question. Aucun point retiré.", r:[["Bonne réponse","1"],["Fausse","0"],["Sans réponse","0"]]},
+  "23":{n:"Concours 2023", d:"Environ 1 question sur 3 a plusieurs bonnes réponses.", r:[["Tout juste","1"],["Fausse ou incomplète","−0,5"],["Sans réponse","0"]]},
+  "25":{n:"Concours 2025", d:"Environ 3 questions sur 4 ont plusieurs bonnes réponses.", r:[["Tout juste","1"],["Au moins la moitié des bonnes, aucune fausse","0,5"],["Une case fausse cochée, ou moins de la moitié","0"],["Sans réponse","0"]]}
+};
+const exBarK = () => { const k = exSetup.bar===true ? "23" : String(exSetup.bar||"0"); return k==="25" && exSetup.f==="math" ? "23" : k; };
+const exPart = it => { const s = exSel(it), k = it.ok || [0]; return s.length>0 && s.length<k.length && s.every(i=>k.includes(i)) && s.length*2>=k.length; };
 const annItem = (A, x) => ({q:{id:"ann:"+A.id+":"+x.n, q:`<b>Question ${x.n}.</b> ${x.q}`, o:x.o, e:x.e, d:x.d}, order:x.o.map((_,i)=>i), a:[], ok:x.ok, ann:1});
 const annOf = id => (typeof ANNALES!=="undefined" ? ANNALES : []).find(a=>a.id===id);
 function startAnnale(id){
@@ -1692,10 +1701,10 @@ const exPool = () => { const th = EX_FMT[exSetup.f].th; return visQ().filter(q =
 const fmtTime = ms => { const s = Math.max(0, Math.ceil(ms/1000)); return pad(Math.floor(s/60))+":"+pad(s%60); };
 const noteFr = n => String(n).replace(".", ",");
 function startExam(){
-  const bar = !!exSetup.bar, th = EX_FMT[exSetup.f].th;
-  const mp = bar ? shuffle(visM().filter(q => !th || th.includes(q.t))).slice(0, Math.round(exSetup.n/3)) : [];
+  const bk = exBarK(), bar = bk!=="0", th = EX_FMT[exSetup.f].th;
+  const mp = bar ? shuffle(visM().filter(q => !th || th.includes(q.t))).slice(0, Math.round(exSetup.n*(bk==="25"?.75:1/3))) : [];
   const pool = shuffle([...shuffle(exPool()).slice(0, exSetup.n - mp.length), ...mp]);
-  exam = {f:exSetup.f, bar, pen:exSetup.f==="math"?0:0.5, items:pool.map(q0=>{ if(q0.multi) return {q:q0, order:shuffle(q0.o.map((_,i)=>i)), a:[], ok:q0.ok}; const q = view(q0); return {q, sd:q.sd, order:shuffle(q.o.map((_,i)=>i)), a:bar?[]:null}; }), i:0, start:Date.now(), end:Date.now()+exSetup.min*60000, min:exSetup.min, done:false, confirm:false};
+  exam = {f:exSetup.f, bar, sys:bk==="25"?25:0, pen:exSetup.f==="math"||bk==="25"?0:0.5, items:pool.map(q0=>{ if(q0.multi) return {q:q0, order:shuffle(q0.o.map((_,i)=>i)), a:[], ok:q0.ok}; const q = view(q0); return {q, sd:q.sd, order:shuffle(q.o.map((_,i)=>i)), a:bar?[]:null}; }), i:0, start:Date.now(), end:Date.now()+exSetup.min*60000, min:exSetup.min, done:false, confirm:false};
   runExamTimer();
 }
 function runExamTimer(){
@@ -1712,15 +1721,15 @@ function finishExam(timeout){
   if(!exam || exam.done) return;
   clearInterval(exTimer);
   const n = exam.items.length;
-  exam.items.forEach(it => { it.good = exGood(it); });
+  exam.items.forEach(it => { it.good = exGood(it); if(exam.sys===25) it.part = !it.good && exPart(it); });
   const ok = exam.items.filter(it=>it.good).length;
-  const pts = exam.bar ? exam.items.reduce((t,it)=>t+(!exAns(it)?0:it.good?1:-(exam.pen||0)),0) : ok;
+  const pts = exam.bar ? exam.items.reduce((t,it)=>t+(!exAns(it)?0:it.good?1:it.part?.5:-(exam.pen||0)),0) : ok;
   exam.done = true; exam.timeout = !!timeout;
   exam.used = Math.min(Date.now(), exam.end) - exam.start;
   exam.pts = pts; exam.note = Math.round(Math.max(0,pts)*20/n*10)/10; exam.ok = ok;
   if(!exam.ann) exam.items.forEach(it => { if(exAns(it)) recordQ(it.q, it.good); });
   const f = exam.ann ? "ann:"+exam.ann : exam.f;
-  S.ex.push({d:Date.now(), n, ok, note:exam.note, min:exam.min, used:Math.round(exam.used/1000), ...(f && f!=="libre" ? {f} : {}), ...(exam.bar ? {bar:1, pts} : {})});
+  S.ex.push({d:Date.now(), n, ok, note:exam.note, min:exam.min, used:Math.round(exam.used/1000), ...(f && f!=="libre" ? {f} : {}), ...(exam.bar ? {bar:1, pts} : {}), ...(exam.sys ? {sys:exam.sys} : {})});
   if(S.ex.length > 100) S.ex = S.ex.slice(-100);
   save();
   if(route()==="examen") render();
@@ -1734,7 +1743,7 @@ function exAnswer(oi){
 function exGo(i){ if(!exam||exam.done) return; exam.i = Math.max(0, Math.min(exam.items.length-1, i)); exam.confirm = false; render(); }
 function exLabel(e){
   const a = e.f && e.f.startsWith("ann:") ? annOf(e.f.slice(4)) : null;
-  return (a ? "Annale · "+a.titre+" · " : e.f && EX_FMT[e.f] ? EX_FMT[e.f].n+" · " : "") + (e.bar ? "barème concours · " : "");
+  return (a ? "Annale · "+a.titre+" · " : e.f && EX_FMT[e.f] ? EX_FMT[e.f].n+" · " : "") + (e.sys===25 ? "barème 2025 · " : e.bar ? "barème concours · " : "");
 }
 function annSection(){
   if(typeof ANNALES==="undefined" || !ANNALES.length) return "";
@@ -1795,13 +1804,25 @@ function bindSim(){
   box.ontoggle = () => { sim.open = box.open; };
   $("#simf").oninput = () => { sim.e1 = $("#sim1").value; sim.e2 = $("#sim2").value; sim.sp = $("#sim3").value; sim.or = $("#sim4").value; $("#simres").innerHTML = simResult(); };
 }
+function exBarInfo(){
+  const k = exBarK(), B = EX_BAR[k], m = exSetup.f==="math";
+  const rows = m && k==="23" ? [["Tout juste","1"],["Fausse ou incomplète","0"],["Sans réponse","0"]] : B.r;
+  return `<div class="exrules"><p>${m && k==="23" ? "Barème du sujet de maths 2023 : aucun point retiré." : B.d}</p>${rows.map(([t,p])=>`<div><span>${t}</span><b class="num">${p}</b></div>`).join("")}</div>`;
+}
+function exResult25(n, nNone){
+  const part = exam.items.filter(it=>it.part).length, bad = n-exam.ok-part-nNone, p23 = exam.ok-(part+bad)*.5;
+  const l = (t,c,k) => `<div class="exline"><span>${t}</span><b class="num">${k}</b><div class="bar"><i class="${c}" style="width:${100*k/n}%"></i></div></div>`;
+  return `<p class="muted" style="margin:0">${noteFr(exam.pts)} point${exam.pts>=2?"s":""} sur ${n}, barème Concours 2025</p>
+    ${l("Tout juste, 1 point","",exam.ok)}${l("Partiel, 0,5 point","mid",part)}${l("Faux, 0 point","ko",bad)}${l("Sans réponse, 0 point","none",nNone)}
+    <p class="exrules" style="margin:0">La même copie avec le barème 2023 : <b class="num">${noteFr(Math.round(Math.max(0,p23)*200/n)/10)} / 20</b></p>`;
+}
 function vExamen(){
   const avail = exPool().length, F = EX_FMT[exSetup.f];
   if(exSetup.n > avail && avail) exSetup.n = [20,25,30,40,60].filter(n=>n<=avail).pop() || exSetup.n;
   if(!exam) return `
     <section style="display:grid;gap:8px"><span class="label">Examen blanc · ${LV[S.obj]}</span><h2>Examen blanc</h2>
-    <p class="lead">Conditions d'épreuve : questions tirées au hasard, chrono, aucune correction avant de rendre la copie. Note sur 20, sans points négatifs, sauf en format concours. Tu peux revenir sur une question tant que tu n'as pas rendu.</p>
-    <p class="muted" style="font-size:.9rem">Au concours, chaque épreuve écrite dure 1 h et compte coefficient 1. Une note sous 5 / 20 à une épreuve écrite est éliminatoire. Une question peut y avoir une ou plusieurs bonnes réponses, et le barème (points retirés éventuels) est écrit sur le sujet. Les questions de la banque n'ont qu'une bonne réponse ; le format concours te fait cocher sans savoir combien il y en a et y ajoute environ un tiers de questions à plusieurs bonnes réponses, avec le barème des sujets 2023 : 1 point si tout est juste, 0 sans réponse, −0,5 si c'est faux ou incomplet (pas de pénalité en maths). (${CADRAGE})</p></section>
+    <p class="lead">Conditions d'épreuve : questions tirées au hasard, chrono, aucune correction avant de rendre la copie. Note sur 20, sans points négatifs, sauf avec le barème Concours 2023. Tu peux revenir sur une question tant que tu n'as pas rendu.</p>
+    <p class="muted" style="font-size:.9rem">Au concours, chaque épreuve écrite dure 1 h et compte coefficient 1. Une note sous 5 / 20 à une épreuve écrite est éliminatoire. Une question peut y avoir une ou plusieurs bonnes réponses, et le barème (points retirés éventuels) est écrit sur le sujet. Les questions de la banque n'ont qu'une bonne réponse ; les barèmes Concours 2023 et 2025 te font cocher sans savoir combien il y en a, et ajoutent des questions à plusieurs bonnes réponses. Ils viennent de sujets de deux départements : le tien peut compter autrement. (${CADRAGE})</p></section>
     <div class="panel">
       <span class="label">Format</span>
       <div class="chips" id="exf">${Object.entries(EX_FMT).map(([k,v])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${exSetup.f===k}">${v.n}</button>`).join("")}</div>
@@ -1809,7 +1830,8 @@ function vExamen(){
       <span class="label">Nombre de questions</span>
       <div class="chips" id="exn">${[20,25,30,40,60].map(n=>`<button type="button" class="chip" data-n="${n}" aria-pressed="${exSetup.n===n}" ${n>avail?"disabled":""}>${n}</button>`).join("")}</div>
       <span class="label">Barème</span>
-      <div class="chips" id="exbar"><button type="button" class="chip" data-b="0" aria-pressed="${!exSetup.bar}">Simple (1 bonne réponse, sans pénalité)</button><button type="button" class="chip" data-b="1" aria-pressed="${!!exSetup.bar}">Format concours (cases à cocher, −0,5)</button></div>
+      <div class="chips" id="exbar">${["0","23","25"].map(k=>`<button type="button" class="chip" data-b="${k}" aria-pressed="${exBarK()===k}" ${k==="25"&&exSetup.f==="math"?"disabled":""}>${EX_BAR[k].n}</button>`).join("")}</div>
+      ${exBarInfo()}
       <span class="label">Durée</span>
       <div class="chips" id="exm">${[15,30,45,60].map(m=>`<button type="button" class="chip" data-m="${m}" aria-pressed="${exSetup.min===m}">${m} min</button>`).join("")}</div>
       <p class="muted" style="font-size:.9rem">${avail} questions disponibles pour ce format et l'objectif « ${LV[S.obj]} ». L'arrêté d'ouverture de ton concours fait foi pour le format exact.</p>
@@ -1826,7 +1848,7 @@ function vExamen(){
       <span class="label">${A?"Annale · "+A.titre:"Examen blanc"} · ${exam.timeout?"temps écoulé":"copie rendue"}</span>
       <div class="score num">${noteFr(exam.note)}<span style="font-size:1.6rem"> / 20</span></div>
       <p class="lead">${exam.ok} bonnes réponses sur ${n} (${pctOk} %) en ${Math.round(exam.used/60000)} min. ${exam.note>=14?"Très bon niveau : continue à t'entraîner en conditions réelles.":exam.note>=10?"La moyenne est là. Reprends les questions ratées ci-dessous.":"En dessous de la moyenne : travaille les thèmes faibles avec les révisions du jour, puis refais un examen."}</p>
-      ${exam.bar ? `<p class="muted" style="margin:0">Barème concours : ${exam.ok} juste${exam.ok>1?"s":""} (+${exam.ok}), ${nBad} fausse${nBad>1?"s":""} ou incomplète${nBad>1?"s":""}${exam.pen?` (−${noteFr(nBad*exam.pen)})`:" (sans pénalité)"}, ${nNone} sans réponse : ${noteFr(Math.round(exam.pts*10)/10)} point${Math.abs(exam.pts)>1?"s":""} sur ${n}${exam.pts<0?", note ramenée à 0":""}.</p>` : ""}
+      ${exam.sys===25 ? exResult25(n, nNone) : exam.bar ? `<p class="muted" style="margin:0">Barème concours : ${exam.ok} juste${exam.ok>1?"s":""} (+${exam.ok}), ${nBad} fausse${nBad>1?"s":""} ou incomplète${nBad>1?"s":""}${exam.pen?` (−${noteFr(nBad*exam.pen)})`:" (sans pénalité)"}, ${nNone} sans réponse : ${noteFr(Math.round(exam.pts*10)/10)} point${Math.abs(exam.pts)>1?"s":""} sur ${n}${exam.pts<0?", note ramenée à 0":""}.</p>` : ""}
       ${A ? `<p class="muted" style="margin:0;font-size:.9rem">Correction proposée, pas de corrigé officiel. ${A.note} <a href="${A.pdf}" target="_blank" rel="noopener">Sujet officiel (PDF)</a></p>` : ""}
       ${exam.note<5 ? `<p class="explain no" style="margin:0"><b>Note éliminatoire</b> Au concours, une note inférieure à 5 / 20 à une épreuve écrite élimine le candidat. (${CADRAGE})</p>` : ""}
       ${A ? "" : `<p class="muted" style="font-size:.9rem">Les questions ratées reviendront dans tes révisions du jour.</p>`}
@@ -1843,7 +1865,7 @@ function vExamen(){
     <p class="question">${q.q}</p>
     ${exam.bar ? `<p class="muted" style="margin:-6px 0 0;font-size:.85rem">Une ou plusieurs bonnes réponses : coche toutes celles qui sont justes.</p>` : ""}
     <div class="opts">${it.order.map((oi,k)=>`<button type="button" class="opt ${sel.includes(oi)?"sel":""}" data-oi="${oi}" aria-pressed="${sel.includes(oi)}"><kbd>${exam.ann?"ABCDEF"[k]:k+1}</kbd><span>${exam.bar?(sel.includes(oi)?"☑ ":"☐ "):""}${q.o[oi]}</span></button>`).join("")}</div>
-    <div class="row"><button type="button" class="btn" id="exprev" ${exam.i?"":"disabled"}>Précédente</button><button type="button" class="btn ${exAns(it)?"primary":""}" id="exnext" ${exam.i<n-1?"":"disabled"}>Suivante</button><span class="muted kbd-hint" style="font-size:.85rem">${exam.ann?"Touches A à D":"Touches 1 à 4"}, flèches ← →</span></div>
+    <div class="row"><button type="button" class="btn" id="exprev" ${exam.i?"":"disabled"}>Précédente</button><button type="button" class="btn ${exAns(it)?"primary":""}" id="exnext" ${exam.i<n-1?"":"disabled"}>Suivante</button><span class="muted kbd-hint" style="font-size:.85rem">${exam.ann?"Touches A à D":"Touches 1 à "+it.order.length}, flèches ← →</span></div>
     <div class="qgrid" id="exgrid" aria-label="Aller à la question">${exam.items.map((x,k)=>`<button type="button" data-k="${k}" class="${exAns(x)?"done":""} ${k===exam.i?"cur":""}" aria-label="Question ${x.ann?x.q.id.split(":").pop():k+1}${exAns(x)?", répondue":""}">${x.ann?x.q.id.split(":").pop():k+1}</button>`).join("")}</div>
     <div class="confirm">${exam.confirm
       ? `<span>${n-answered} question${n-answered>1?"s":""} sans réponse. Rendre quand même ?</span><button type="button" class="btn primary" id="exyes">Rendre la copie</button><button type="button" class="btn" id="exno">Continuer</button>`
@@ -1856,7 +1878,7 @@ function bindExamen(){
   const xn=$("#exn"); if(xn) xn.onclick=e=>{const b=e.target.closest("[data-n]"); if(b&&!b.disabled){exSetup.n=+b.dataset.n; render();}};
   const xm=$("#exm"); if(xm) xm.onclick=e=>{const b=e.target.closest("[data-m]"); if(b){exSetup.min=+b.dataset.m; render();}};
   const go=$("#exgo"); if(go) go.onclick=()=>{ startExam(); render(); };
-  const xb=$("#exbar"); if(xb) xb.onclick=e=>{const b=e.target.closest("[data-b]"); if(b){exSetup.bar=b.dataset.b==="1"; render();}};
+  const xb=$("#exbar"); if(xb) xb.onclick=e=>{const b=e.target.closest("[data-b]"); if(b){if(!b.disabled){ exSetup.bar=b.dataset.b; render(); }}};
   document.querySelectorAll("[data-ann]").forEach(b=>b.onclick=()=>{ startAnnale(b.dataset.ann); render(); window.scrollTo(0,0); });
   const nw=$("#exnew"); if(nw) nw.onclick=()=>{ exam=null; render(); };
   if(!exam || exam.done) return;
@@ -1888,7 +1910,7 @@ function saveRun(){
   if(quizRunning()) r.quiz = {items:quiz.items.map(it=>[it.q.id,it.order,it.fmt||"qcm",it.s??null,it.v??null,it.vals||it.sel||null,it.as||null,it.sd??null]), i:quiz.i, picked:quiz.picked, score:quiz.score, wrong:quiz.wrong.map(q=>q.id), log:(quiz.log||[]).map(x=>[x.q.id,x.a,x.as||null]), t:quiz.t||0, sd:quiz.sd||"", rec0:quiz.rec0||0};
   if(deck && deck.i < deck.items.length) r.deck = {ids:deck.items.map(c=>c.id), k:deck.items.map(c=>[c.kind,c.s??null,c.sd]), i:deck.i, flip:deck.flip, known:deck.known, vf:deck.vf??null, fmt:cardFmt};
   if(casRun && casRun.i < casRun.c.steps.length) r.cas = {id:casRun.c.id, i:casRun.i, picked:casRun.picked, score:casRun.score, order:casRun.order};
-  if(exam && !exam.done) r.exam = {items:exam.items.map(it=>[it.q.id,it.order,it.a,it.sd??null]), i:exam.i, left:exam.end-Date.now(), min:exam.min, f:exam.f||"libre", bar:exam.bar?1:0, pen:exam.pen||0, ann:exam.ann||null};
+  if(exam && !exam.done) r.exam = {items:exam.items.map(it=>[it.q.id,it.order,it.a,it.sd??null]), i:exam.i, left:exam.end-Date.now(), min:exam.min, f:exam.f||"libre", bar:exam.bar?1:0, sys:exam.sys||0, pen:exam.pen||0, ann:exam.ann||null};
   LS.set("run", r);
 }
 function restoreRun(){
@@ -1908,7 +1930,7 @@ function restoreRun(){
         : r.exam.items.map(([id,order,a,sd])=>({q:sd==null?QBY.get(id):view(QBY.get(id),sd), sd:sd??undefined, order, a})).map(it => it.q && it.q.multi ? {...it, ok:it.q.ok} : it);
       if(items.length && items.every(it=>it.q) && (!r.exam.ann || A)){
         const left = Math.max(1000, r.exam.left), now = Date.now();
-        exam = {f:r.exam.f||"libre", bar:!!r.exam.bar, pen:r.exam.pen||0, ann:r.exam.ann||undefined, items, i:r.exam.i, min:r.exam.min, end:now+left, start:now+left-r.exam.min*60000, done:false, confirm:false};
+        exam = {f:r.exam.f||"libre", bar:!!r.exam.bar, sys:r.exam.sys||0, pen:r.exam.pen||0, ann:r.exam.ann||undefined, items, i:r.exam.i, min:r.exam.min, end:now+left, start:now+left-r.exam.min*60000, done:false, confirm:false};
         runExamTimer();
       }
     }
@@ -1938,7 +1960,8 @@ document.addEventListener("keydown", e => {
   }
   if(r==="examen" && exam && !exam.done){
     const it=exam.items[exam.i];
-    if(kx>=0){ if(kx<it.order.length){ e.preventDefault(); exAnswer(it.order[kx]); } }
+    const kn = /^[1-9]$/.test(e.key) ? +e.key-1 : kx;
+    if(kn>=0){ if(kn<it.order.length){ e.preventDefault(); exAnswer(it.order[kn]); } }
     else if(e.key==="ArrowRight"){ e.preventDefault(); exGo(exam.i+1); }
     else if(e.key==="ArrowLeft"){ e.preventDefault(); exGo(exam.i-1); }
   }
