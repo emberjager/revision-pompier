@@ -42,6 +42,9 @@ const S = {
   mgSel: LS.get("mgSel",[]), // catégories cochées (vide = toutes)
   wk: LS.get("wk",null),  // semaine à thème : {mon, focus:[thèmes], final, hist, snap:{s,m}, prev:{bilan de la semaine passée}, seen, at}
   plan: LS.get("plan",{}), // rattrapage : "AAAA-MM-JJ" -> {t: réponses prévues ce jour-là, c: dont rattrapage}
+  learn: LS.get("learn",null), // profil d'apprentissage (js/learn.js) : {min, lvl, but, at}
+  mem: LS.get("mem",{}),   // mémoire par thème : {n, c, u} sur les révisions arrivées à leur date
+  lu: LS.get("lu",{}),     // fiches lues avant une session : thème -> "AAAA-MM-JJ"
   rep: LS.get("rep",[])   // signalements (gardés sur l'appareil seulement) : [{id, t, q, kind, note, at}]
 };
 const isFav = id => (S.fav[id]||0) > 0;
@@ -49,7 +52,7 @@ const isFav = id => (S.fav[id]||0) > 0;
 const OLD_TH = ["suap","inc","div","sr","fdf","cult","com"];
 const withNewThemes = (themes, known) => [...themes, ...Object.keys(TH).filter(t => !known.includes(t) && !themes.includes(t))];
 S.themes = withNewThemes(S.themes, LS.get("thk", OLD_TH)); LS.set("thk", Object.keys(TH));
-const KEYS = ["obj","themes","qp","fp","cp","fs","days","goal","ex","qcm","presets","last","concours","fav","sd","rep","lb","mine","mineT","oral","oralT","sport","sportSex","srcOff","wk","plan","mg","mgSel"];
+const KEYS = ["obj","themes","qp","fp","cp","fs","days","goal","ex","qcm","presets","last","concours","fav","sd","rep","lb","mine","mineT","oral","oralT","sport","sportSex","srcOff","wk","plan","mg","mgSel","learn","mem","lu"];
 const save = () => { KEYS.forEach(k => LS.set(k, S[k])); if (window.onLocalSave) window.onLocalSave(); motivCheck(); renderStreak(); };
 
 /* ---------- Répétition espacée et activité du jour ----------
@@ -64,14 +67,16 @@ const boxOf = p => p ? (p.box ?? (p.ok ? 1 : 0)) : 0;
 const isDue = p => !!p && (p.due || today()) <= today();
 /* Concours fixé : les délais se resserrent (au plus un tiers du temps restant) pour que tout soit revu avant la date. */
 function capDays(d){ const dl = daysLeft(); if(dl===null || dl<=1) return d; return Math.max(1, Math.min(d, Math.ceil(dl/3), dl-1)); }
-function sched(p, ok){ const box = ok ? Math.min(boxOf(p)+1, 5) : 0; return {box, due: addDays(today(), ok ? capDays(INTERVALS[box]) : 1)}; }
+/* t = thème : le délai est ajusté à la mémoire de la personne dans ce thème (memDays, js/learn.js). */
+function sched(p, ok, t){ const box = ok ? Math.min(boxOf(p)+1, 5) : 0; return {box, due: addDays(today(), ok ? capDays(memDays(INTERVALS[box], t)) : 1)}; }
 function tick(k=1){ const d = today(); S.days[d] = (S.days[d]||0) + k; }
 function recordQ(q, ok){
   const p = S.qp[q.id] || {n:0, c:0};
-  S.qp[q.id] = {ok, n:p.n+1, c:p.c+(ok?1:0), ...sched(p, ok)}; tick();
+  memRecord(S.qp[q.id], ok, q.t);
+  S.qp[q.id] = {ok, n:p.n+1, c:p.c+(ok?1:0), ...(ok?{}:{m:(p.m||0)+1}), ...sched(p, ok, q.t)}; tick(); // m = erreurs de suite
 }
 /* Bonne réponse donnée en hésitant : la question reste dans sa boîte et revient plus tôt. */
-function schedHesitant(prev){ const box = boxOf(prev); return {box, due: addDays(today(), capDays(Math.max(1, INTERVALS[box])))}; }
+function schedHesitant(prev, t){ const box = boxOf(prev); return {box, due: addDays(today(), capDays(memDays(Math.max(1, INTERVALS[box]), t)))}; }
 const fmtDay = k => new Date(k+"T12:00:00").toLocaleDateString("fr-FR",{weekday:"long", day:"numeric", month:"long"});
 function inDays(k){ const n = Math.round((new Date(k+"T12:00:00") - new Date(today()+"T12:00:00"))/864e5); return n<=0 ? "aujourd'hui" : n===1 ? "demain" : `dans ${n} jours`; }
 function streak(){
@@ -160,9 +165,7 @@ function renderTabs(){
     <button type="button" class="fab" id="fab">${ICON.play}<span>${quizRunning()?"Continuer":"Lancer"}</span></button>`;
 }
 function launchDay(){
-  if(quizRunning()){ go("qcm"); return; }
-  const p = dayPlan();
-  if(p.n) startQuiz(themesForLevel(), p.n, "day"); else startQuiz(themesForLevel(), 10, "all");
+  if(!quizRunning()) startDay();
   go("qcm");
 }
 $("#bnav").addEventListener("click", e => {
@@ -309,7 +312,7 @@ function vAccueil(){
   const dueCards = fs.filter(f=>isDue(S.fs[f.id])).length;
   const done = S.days[today()]||0, st = streak();
   const lastEx = S.ex[S.ex.length-1];
-  const wt = weekTheme(), p = dayPlan(), dl = daysLeft();
+  const wt = weekTheme(), p = dayPlan(), dl = daysLeft(), mx = dayMix(p);
   const jx = dl===null ? `<a class="jx add" href="#reglages">+ date du concours</a>` : dl>0 ? `<span class="jx" title="Jours avant le concours">J-${dl}</span>` : dl===0 ? `<span class="jx">Jour J</span>` : "";
   const rows = themesForLevel().map(t => {
     const tq = qs.filter(q=>q.t===t);
@@ -327,8 +330,9 @@ function vAccueil(){
   <section class="panel daycard">
     <div class="day-top"><span class="label">Session du jour</span>${jx}</div>
     ${wt.final ? `<p class="wkline"><b>Dernière semaine :</b> révision générale, pas de thème imposé.</p>` : wt.focus.length ? `<p class="wkline"><span class="label">Thème de la semaine</span> ${focusNames(wt.focus)}</p>` : ""}
-    ${p.n ? `<div><div class="day-n num">${p.n} question${p.n>1?"s":""}</div>
-      <p class="day-mix">${p.due?`<b class="due">${p.due} à revoir</b>`:"0 à revoir"} · ${p.fresh} nouvelle${p.fresh>1?"s":""} · ≈ ${p.min} min</p>${p.carry?`<p class="carry">Dont <b>${p.carry} question${p.carry>1?"s":""} de rattrapage</b> : ${p.miss.length===1?`prévue${p.carry>1?"s":""} ${fmtDay(p.miss[0][0])}`:`prévues sur ${p.miss.length} jours`}, pas encore faite${p.carry>1?"s":""}.</p>`:""}${p.need?`<p class="muted" style="font-size:.85rem">Pour tout voir une semaine avant le concours : ${p.need} nouvelle${p.need>1?"s":""} par jour.</p>`:""}</div>
+    ${p.n ? `<div><div class="day-n num">${mx.n} question${mx.n>1?"s":""}</div>
+      <p class="day-mix">${mx.due?`<b class="due">${mx.due} à revoir</b>`:"0 à revoir"} · ${mx.fresh} nouvelle${mx.fresh>1?"s":""} · ≈ ${mx.min} min</p>${mx.n<p.n?`<p class="muted" style="font-size:.9rem">Prévu aujourd'hui : ${p.n} questions. Le reste t'attendra.</p>`:""}${p.carry&&mx.n>=p.n?`<p class="carry">Dont <b>${p.carry} question${p.carry>1?"s":""} de rattrapage</b> : ${p.miss.length===1?`prévue${p.carry>1?"s":""} ${fmtDay(p.miss[0][0])}`:`prévues sur ${p.miss.length} jours`}, pas encore faite${p.carry>1?"s":""}.</p>`:""}${p.need?`<p class="muted" style="font-size:.85rem">Pour tout voir une semaine avant le concours : ${p.need} nouvelle${p.need>1?"s":""} par jour.</p>`:""}</div>
+      <div class="daymin" role="group" aria-label="Temps disponible"><span>J'ai</span>${[5,15,30].map(m=>`<button type="button" class="chip" data-min="${m}" aria-pressed="${curMin()===m}">${m} min</button>`).join("")}</div>
       <button type="button" class="btn primary big" data-quiz="day">Commencer</button>`
     : `<p class="lead">Tout est à jour : rien à revoir aujourd'hui et toutes les questions ont été vues. Fais un quiz rapide ou un examen blanc.</p>
       <button type="button" class="btn primary big" data-quiz="mix">Quiz rapide · 10 questions</button>`}
@@ -337,6 +341,7 @@ function vAccueil(){
     </div>
     ${dueCards?`<div><button type="button" class="btn" id="go-cards">Cartes à revoir (${dueCards})</button></div>`:""}
   </section>
+  ${S.learn?"":profForm(true)}
   ${runsHtml()}
   ${prepMini()}
   <div class="hbtns">
@@ -359,7 +364,8 @@ function vAccueil(){
     <details class="fiche corr"><summary>Comment marche la révision espacée ?</summary>
       <p>Chaque question est rangée dans une boîte, de 0 à 5. Une bonne réponse la fait monter d'une boîte, une erreur la renvoie en boîte 0.</p>
       <p>Plus la boîte est haute, plus la question revient tard : demain (boîte 0 ou 1), puis dans 3, 7, 14 et 30 jours. Une bonne réponse donnée en hésitant laisse la question dans sa boîte et la fait revenir plus tôt.</p>
-      <p>La session du jour reprend d'abord les questions arrivées à leur date (les plus en retard en premier), puis ajoute des nouvelles. Avec une date de concours, les délais sont raccourcis (jamais plus d'un tiers du temps restant) pour que tout soit revu avant le jour J. Aujourd'hui : <b>${dueQ().length} à revoir</b>.</p></details>
+      <p>La session du jour reprend d'abord les questions arrivées à leur date (les plus en retard en premier), puis ajoute des nouvelles. Avec une date de concours, les délais sont raccourcis (jamais plus d'un tiers du temps restant) pour que tout soit revu avant le jour J. Aujourd'hui : <b>${dueQ().length} à revoir</b>.</p>
+      <p>Ces délais s'ajustent à ta mémoire, thème par thème : si tu oublies vite, la question revient plus tôt ; si tu retiens bien, elle attend un peu plus.</p></details>
     <div class="legend muted"><span><i class="sw ok"></i>maîtrisées</span><span><i class="sw mid"></i>en cours</span></div>
     <div class="themes">${rows}</div></section>
   <section style="display:grid;gap:12px"><h2>14 derniers jours</h2>
@@ -370,12 +376,14 @@ function bindAccueil(){
   document.querySelectorAll("[data-quiz]").forEach(b => b.addEventListener("click", () => {
     const k = b.dataset.quiz;
     if(k==="mix") startQuiz(activeThemes(),10,"all");
-    else if(k==="day") startQuiz(themesForLevel(), dayPlan().n, "day");
+    else if(k==="day") startDay();
     else if(k==="err") startQuiz(themesForLevel(),999,"err");
     else if(k==="fav") startQuiz(themesForLevel(),999,"fav");
-    else startQuiz([k],10,"all");
+    else startTheme(k);
     go("qcm");
   }));
+  document.querySelectorAll("[data-min]").forEach(b => b.onclick = () => { const m = +b.dataset.min; dayMin = m; render(); const x = document.querySelector('[data-min="'+m+'"]'); if(x) x.focus({preventScroll:true}); });
+  bindProf();
   const bo = $("#bilan-ok"); if(bo) bo.onclick = () => { S.wk.seen = true; save(); render(); };
   const gc = $("#go-cards"); if(gc) gc.onclick = () => { cardMode="todo"; startDeck(); go("cartes"); };
   const lb = document.querySelector("[data-last]"); if(lb) lb.onclick = () => launch(S.last);
@@ -490,6 +498,7 @@ function vNiveau(){
       <p class="muted">Le score de chaque thème suit la même règle, sans les examens : maîtrise 75 %, couverture 25 %.</p></details>
   </section>
   ${gradeSection()}
+  ${learnTable()}
   ${weekTheme().prev ? `<section style="display:grid;gap:10px"><h3>Semaine passée</h3>${bilanHtml(weekTheme(), false)}</section>` : ""}
   <section style="display:grid;gap:10px"><h3>Par thème</h3><div class="panel tlines">${rows}</div></section>
   <section style="display:grid;gap:10px"><h3>Points faibles</h3>
@@ -1010,6 +1019,7 @@ function vReglages(){
     <p class="muted">Elle affiche le compte à rebours sur l'accueil.</p>
     <div class="row"><input type="date" class="field" id="cdate" value="${esc(S.concours)}" style="max-width:220px" aria-label="Date du concours">${S.concours?`<button type="button" class="btn" id="cdel">Effacer</button>`:""}</div>
     ${dl!==null?`<p><b class="num">${dl>0?`J-${dl}`:dl===0?"C'est aujourd'hui":"Date passée"}</b></p>`:""}</section>
+  ${profForm(false)}
   <section class="panel"><h3>Objectif quotidien</h3>
     <p class="muted">Nombre de réponses à donner chaque jour pour faire grandir ta série. La session du jour s'y adapte.</p>
     <div class="chips" id="goal">${[10,20,40,60].map(n=>`<button type="button" class="chip" data-g="${n}" aria-pressed="${S.goal===n}">${n}</button>`).join("")}</div></section>
@@ -1029,11 +1039,11 @@ function bindReglages(){
   $("#thm").onclick = e => { const b=e.target.closest("[data-th]"); if(b){ setTheme(b.dataset.th); render(); } };
   $("#cdate").onchange = e => { S.concours = e.target.value || ""; save(); render(); };
   const cd = $("#cdel"); if(cd) cd.onclick = () => { S.concours = ""; save(); render(); };
-  bindRemind(); bindSrcPanel();
+  bindRemind(); bindSrcPanel(); bindProf();
   $("#goal").onclick = e => { const b=e.target.closest("[data-g]"); if(b){ S.goal=+b.dataset.g; save(); render(); } };
   $("#reset-ask").addEventListener("click", () => {
     $("#reset").innerHTML = `<span>Tout effacer ?</span><button type="button" class="btn primary" id="reset-yes">Oui, effacer</button><button type="button" class="btn" id="reset-no">Annuler</button>`;
-    $("#reset-yes").onclick = () => { S.qp={}; S.fp={}; S.cp={}; S.fs={}; S.days={}; S.ex=[]; S.sd={}; if(window.onReset) window.onReset(); save(); render(); };
+    $("#reset-yes").onclick = () => { S.qp={}; S.fp={}; S.cp={}; S.fs={}; S.days={}; S.ex=[]; S.sd={}; S.mem={}; S.lu={}; if(window.onReset) window.onReset(); save(); render(); };
     $("#reset-no").onclick = render;
   });
 }
@@ -1253,6 +1263,7 @@ function vQcm(){
     </div>
     ${genPanel()}`;
   if(quiz.empty) return `<div class="empty">Aucune question ne correspond à ce choix.${qcmSetup.mode==="fav"?"<br>Ajoute des questions en favori avec l'étoile ☆ pendant un quiz.":""}<br><br><button type="button" class="btn" id="qback">Changer les réglages</button></div>`;
+  if(quiz.pre) return preHtml();
   if(quiz.i >= quiz.items.length){
     const n = quiz.items.length, pct = Math.round(100*quiz.score/n);
     if(quiz.sd){
@@ -1304,15 +1315,15 @@ function vQcm(){
   }).join("")}</div>`;
   const good = quiz.picked===0, timeout = quiz.picked===-1, fav = isFav(q.id);
   const reported = S.rep.some(r=>r.id===q.id);
-  const count = quiz.sd ? `série ${quiz.score} · record ${Math.max(quiz.rec0, quiz.score)}` : `${quiz.i+1} / ${n} · ${quiz.score} juste${quiz.score>1?"s":""}`;
+  const count = quiz.blind ? `${quiz.i+1} / ${n}` : quiz.sd ? `série ${quiz.score} · record ${Math.max(quiz.rec0, quiz.score)}` : `${quiz.i+1} / ${n} · ${quiz.score} juste${quiz.score>1?"s":""}`;
   return `<section style="display:grid;gap:14px">
     <div class="runhead"><a class="runx" href="#accueil" aria-label="Quitter (tu pourras reprendre plus tard)">${ICON.x}</a><div class="qhead"><span class="label">${badge(q.t)} ${q.gen ? "Maths illimitées · "+MGEN.cats[q.gen] : TH[q.t].n}${quiz.sd?" · mort subite":""}</span><span class="num muted">${count}</span></div>
     ${quiz.sd?"":`<div class="progress"><i style="width:${100*(quiz.i+(done?1:0))/n}%"></i></div>`}</div>
     ${quiz.t && !done ? `<div class="qtime"><div class="qtimer"><i id="qtbar" style="width:${100*(quiz.qLeft==null?1:quiz.qLeft/(quiz.t*1000))}%"></i></div><span class="num" id="qtsec">${Math.ceil((quiz.qLeft==null?quiz.t*1000:quiz.qLeft)/1000)} s</span></div>` : ""}
-    ${done || q.gen ? "" : srsTag(q)}
+    ${done || q.gen || quiz.blind ? "" : it.again ? `<p class="srs muted"><span class="tag">Deuxième chance</span> Tu l'as ratée tout à l'heure.</p>` : srsTag(q)}
     <p class="question">${q.q}</p>
     ${body}
-    ${done?`<div class="explain ${good?"":"no"}" role="status"><b>${good?"✓ Bonne réponse":timeout?"⏱ Temps écoulé":"✗ Mauvaise réponse"}</b>${good?"":`${timeout?"":`<p class="ans">Ta réponse : ${it.as || q.o[quiz.picked]}</p>`}<p class="ans ok">${q.multi ? "Bonnes réponses : "+q.ok.map(i=>q.o[i]).join(" ; ") : q.ordre ? "Bon ordre : "+q.o.map((x,i)=>(i+1)+". "+x).join(" → ") : "Bonne réponse : "+q.o[0]}</p>`}${explainBody(q)}${!good && !timeout && fmt==="txt" && !quiz.sd ? `<p><button type="button" class="btn" id="qforce">J'avais juste (mal tapé)</button></p>` : ""}</div>
+    ${done?`<div class="explain ${good?"":"no"}" role="status"><b>${good?"✓ Bonne réponse":timeout?"⏱ Temps écoulé":"✗ Mauvaise réponse"}</b>${good?"":`${timeout?"":`<p class="ans">Ta réponse : ${it.as || q.o[quiz.picked]}</p>`}<p class="ans ok">${q.multi ? "Bonnes réponses : "+q.ok.map(i=>q.o[i]).join(" ; ") : q.ordre ? "Bon ordre : "+q.o.map((x,i)=>(i+1)+". "+x).join(" → ") : "Bonne réponse : "+q.o[0]}</p>`}${explainBody(q)}${stuckHtml(it)}${!good && !timeout && fmt==="txt" && !quiz.sd ? `<p><button type="button" class="btn" id="qforce">J'avais juste (mal tapé)</button></p>` : ""}</div>
     ${good && !q.gen?`<div class="conf"><span>Tu étais :</span><div class="chips" id="qconf"><button type="button" class="chip" data-c="sur" aria-pressed="${it.conf!=="hes"}">Sûr</button><button type="button" class="chip" data-c="hes" aria-pressed="${it.conf==="hes"}">Hésitant <kbd class="kbd-hint">H</kbd></button></div></div>`:""}
     <p class="srs muted">${srsNext(q, it)}</p>
     <div class="row"><button type="button" class="btn primary" id="qnext">${quiz.i+1<n?"Question suivante":"Voir le résultat"}</button><span class="muted kbd-hint" style="font-size:.85rem">Entrée ou Espace</span></div>`
@@ -1339,7 +1350,7 @@ function srsTag(q){
 }
 function srsNext(q, it){
   const p = S.qp[q.id]; if(!p) return "";
-  const why = !p.ok ? "Erreur : retour en boîte 0, elle revient demain." : it.conf==="hes" ? "Bonne réponse hésitante : elle reste dans sa boîte et revient plus tôt." : p.box>=5 ? "Boîte 5 : la dernière, révision tous les 30 jours." : `Bonne réponse : elle passe en boîte ${p.box}.`;
+  const why = !p.ok ? "Erreur : retour en boîte 0, elle revient demain." : it.conf==="hes" ? "Bonne réponse hésitante : elle reste dans sa boîte et revient plus tôt." : p.box>=5 ? "Boîte 5 : la dernière, la question ne revient que de temps en temps." : `Bonne réponse : elle passe en boîte ${p.box}.`;
   return `${why} Prochaine révision ${inDays(p.due)} (${fmtDay(p.due)}).`;
 }
 /* Explication : texte + source (dernière parenthèse si c'est une référence) */
@@ -1432,7 +1443,9 @@ function pickTxt(vals){
 function countOk(){
   if(!quiz || quiz.picked!==-2 || quiz.sd) return;
   const it = quiz.items[quiz.i], q = it.q, p = S.qp[q.id]; if(it.fmt!=="txt" || !p) return;
-  S.qp[q.id] = {...p, ok:true, c:(p.c||0)+1, ...sched(it.prev, true)};
+  S.qp[q.id] = {...p, ok:true, m:0, c:(p.c||0)+1, ...sched(it.prev, true, q.t)};
+  if(it.memUp){ const k = S.mem[q.t]; if(k) k.c++; }
+  if(it.back){ it.back = 0; quiz.items = quiz.items.filter((x,j) => j <= quiz.i || !(x.again && x.q.id === q.id)); }
   quiz.picked = 0; quiz.score++; quiz.wrong = quiz.wrong.filter(x => x!==q);
   const l = quiz.log[quiz.log.length-1]; if(l){ l.a = 0; l.as = null; }
   save(); render();
@@ -1443,21 +1456,24 @@ function settle(picked, ok, as){
   quiz.qEnd = null; quiz.qLeft = null;
   const it = quiz.items[quiz.i], q = it.q; quiz.picked = picked; it.as = ok ? null : as;
   it.prev = S.qp[q.id] ? {...S.qp[q.id]} : null; it.conf = "sur";
+  it.memUp = it.prev && boxOf(it.prev) >= 1 && isDue(it.prev);
   if(q.gen){ tick(); const m = S.mg[q.gen] || {n:0, c:0}; S.mg[q.gen] = {n:m.n+1, c:m.c+(ok?1:0)}; } else recordQ(q, ok);
   (quiz.log=quiz.log||[]).push({q, a: picked===-1 ? null : ok ? 0 : picked, as: it.as, ...(q.multi || q.ordre ? {ok:q.ok} : {})});
-  if(ok) quiz.score++; else quiz.wrong.push(q);
+  if(ok) quiz.score++; else if(!quiz.wrong.some(x=>x.id===q.id)) quiz.wrong.push(q);
+  if(!ok && canAgain(it) && (S.qp[q.id]||{}).m >= 2) planAgain(it);
   if(quiz.sd){
     if(quiz.score > (S.sd[quiz.sd]||0)) S.sd[quiz.sd] = quiz.score;
     if(!ok) quiz.items = quiz.items.slice(0, quiz.i+1); // fin de la série
   }
-  save(); render();
+  save(); if(quiz.blind){ next(); return; } // conditions du concours : correction à la fin
+  render();
 }
 /* Sûr / Hésitant : ne s'affiche qu'après une bonne réponse */
 function setConf(c){
   if(!quiz || quiz.picked!==0) return;
   const it = quiz.items[quiz.i], p = S.qp[it.q.id]; if(!p || it.conf===c) return;
   it.conf = c;
-  Object.assign(p, c==="hes" ? schedHesitant(it.prev) : sched(it.prev, true));
+  Object.assign(p, c==="hes" ? schedHesitant(it.prev, it.q.t) : sched(it.prev, true, it.q.t));
   save(); render();
 }
 function toggleFav(){
@@ -1469,6 +1485,7 @@ function openRep(){ if(!quiz || quiz.empty || quiz.i>=quiz.items.length) return;
 function next(){ if(quiz&&quiz.picked!==null){ quiz.i++; quiz.picked=null; quiz.repOpen=false; quiz.qLeft=null; render(); } }
 
 function bindQcm(){
+  if(quiz && quiz.pre && $("#pre-ok")){ bindPre(); return; }
   bindChips(render);
   const qn=$("#qn"); if(qn) qn.onclick=e=>{const b=e.target.closest("[data-n]"); if(b){qcmSetup.n=+b.dataset.n; saveSetup(); render();}};
   const qm=$("#qm"); if(qm) qm.onclick=e=>{const b=e.target.closest("[data-m]"); if(b){qcmSetup.mode=b.dataset.m; saveSetup(); render();}};
@@ -1593,7 +1610,7 @@ function cardAnswer(known){
   if(!deck||!deck.flip) return;
   const c=deck.items[deck.i];
   if(known){ S.fp[c.id]=true; deck.known++; } else delete S.fp[c.id];
-  const p = S.fs[c.id]; S.fs[c.id] = {n:(p?p.n:0)+1, ...sched(p, known)}; tick();
+  const p = S.fs[c.id]; S.fs[c.id] = {n:(p?p.n:0)+1, ...sched(p, known, c.t)}; tick();
   save(); deck.i++; deck.flip=false; deck.vf=null; render();
 }
 function cardVf(v){
@@ -1914,7 +1931,7 @@ ROUTES.mesq = "Mes questions"; VIEWS.mesq = [vMesq, bindMesq]; VIEWS.oral = [vOr
 injectMine();
 function saveRun(){
   const r = {};
-  if(quizRunning()) r.quiz = {items:quiz.items.map(it=>[it.q.id,it.order,it.fmt||"qcm",it.s??null,it.v??null,it.vals||it.sel||null,it.as||null,it.sd??null]), i:quiz.i, picked:quiz.picked, score:quiz.score, wrong:quiz.wrong.map(q=>q.id), log:(quiz.log||[]).map(x=>[x.q.id,x.a,x.as||null]), t:quiz.t||0, sd:quiz.sd||"", rec0:quiz.rec0||0};
+  if(quizRunning()) r.quiz = {items:quiz.items.map(it=>[it.q.id,it.order,it.fmt||"qcm",it.s??null,it.v??null,it.vals||it.sel||null,it.as||null,it.sd??null,it.again?1:it.back?2:0]), i:quiz.i, picked:quiz.picked, score:quiz.score, wrong:quiz.wrong.map(q=>q.id), log:(quiz.log||[]).map(x=>[x.q.id,x.a,x.as||null]), t:quiz.t||0, sd:quiz.sd||"", rec0:quiz.rec0||0, pre:quiz.pre||"", blind:quiz.blind||0};
   if(deck && deck.i < deck.items.length) r.deck = {ids:deck.items.map(c=>c.id), k:deck.items.map(c=>[c.kind,c.s??null,c.sd]), i:deck.i, flip:deck.flip, known:deck.known, vf:deck.vf??null, fmt:cardFmt};
   if(casRun && casRun.i < casRun.c.steps.length) r.cas = {id:casRun.c.id, i:casRun.i, picked:casRun.picked, score:casRun.score, order:casRun.order};
   if(exam && !exam.done) r.exam = {items:exam.items.map(it=>[it.q.id,it.order,it.a,it.sd??null]), i:exam.i, left:exam.end-Date.now(), min:exam.min, f:exam.f||"libre", bar:exam.bar?1:0, sys:exam.sys||0, pen:exam.pen||0, ann:exam.ann||null};
@@ -1924,10 +1941,10 @@ function restoreRun(){
   const r = LS.get("run", {}) || {};
   try{
     if(r.quiz){
-      const items = r.quiz.items.map(([id,order,fmt,s,v,vals,as,sd])=>({q:sd==null?QBY.get(id):view(QBY.get(id),sd), sd:sd??undefined, order, fmt:fmt||"qcm", s:s??undefined, v:v??undefined, vals:fmt==="multi"?undefined:vals||undefined, sel:fmt==="multi"?vals||[]:undefined, as:as||null}));
+      const items = r.quiz.items.map(([id,order,fmt,s,v,vals,as,sd,ag])=>({again:ag===1?1:undefined, back:ag===2?1:undefined, q:sd==null?QBY.get(id):view(QBY.get(id),sd), sd:sd??undefined, order, fmt:fmt||"qcm", s:s??undefined, v:v??undefined, vals:fmt==="multi"?undefined:vals||undefined, sel:fmt==="multi"?vals||[]:undefined, as:as||null}));
       const shown = id => (items.find(it=>it.q&&it.q.id===id)||{}).q || QBY.get(id); // la formulation vue pendant le quiz
       if(items.every(it=>it.q) && r.quiz.i < items.length) quiz = {items, i:r.quiz.i, picked:r.quiz.picked, score:r.quiz.score,
-        wrong:r.quiz.wrong.map(shown).filter(Boolean), log:r.quiz.log.map(([id,a,as])=>{ const q = shown(id); return {q, a, as, ...(q && (q.multi || q.ordre) ? {ok:q.ok} : {})}; }).filter(x=>x.q), t:r.quiz.t||0, sd:r.quiz.sd||undefined, rec0:r.quiz.rec0||0};
+        wrong:r.quiz.wrong.map(shown).filter(Boolean), log:r.quiz.log.map(([id,a,as])=>{ const q = shown(id); return {q, a, as, ...(q && (q.multi || q.ordre) ? {ok:q.ok} : {})}; }).filter(x=>x.q), t:r.quiz.t||0, sd:r.quiz.sd||undefined, rec0:r.quiz.rec0||0, pre:TH[r.quiz.pre]?r.quiz.pre:"", blind:r.quiz.blind||0};
     }
     if(r.deck && r.deck.k){ const qs = r.deck.ids.map(id=>QBY.get(String(id).slice(2))); if(qs.every(Boolean)){ deck = {items:qs.map((q,x)=>{ const [k,s0,sd]=r.deck.k[x]; return cardItem(cardOf(q),k,s0??undefined,sd); }), i:r.deck.i, flip:r.deck.flip, known:r.deck.known, vf:r.deck.vf}; cardFmt = r.deck.fmt||cardFmt; } }
     if(r.cas){ const c = CAS.find(x=>x.id===r.cas.id); if(c) casRun = {c, i:r.cas.i, picked:r.cas.picked, score:r.cas.score, order:r.cas.order}; }
@@ -1950,7 +1967,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 document.addEventListener("keydown", e => {
   if((e.target.closest && e.target.closest("input,textarea,select")) || e.ctrlKey || e.metaKey || e.altKey) return;
   const r = route(), kx = keyIdx(e.key);
-  if(r==="qcm" && quiz && !quiz.empty && quiz.i<quiz.items.length){
+  if(r==="qcm" && quiz && !quiz.empty && !quiz.pre && quiz.i<quiz.items.length){
     const it=quiz.items[quiz.i], key=e.key.toLowerCase();
     if(e.key==="Escape" && quiz.repOpen){ quiz.repOpen=false; render(); }
     else if(kx>=0 && quiz.picked===null){ const f=it.fmt||"qcm"; if(f==="vf"){ if(kx<2){ e.preventDefault(); pickVf(kx===0?1:0); } } else if(f==="multi" && kx<it.order.length){ e.preventDefault(); toggleMulti(it.order[kx]); } else if(f==="qcm" && kx<it.order.length){ e.preventDefault(); pick(it.order[kx]); } }

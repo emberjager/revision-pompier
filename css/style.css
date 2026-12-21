@@ -518,3 +518,13 @@ a.btn.primary{color:#fff}
 @media (max-width:759px){body:not(.focus) #maj{bottom:calc(88px + env(safe-area-inset-bottom,0px))}}
 :where(main a){color:var(--act)}
 .case > :first-child{justify-self:start}
+
+/* Apprentissage adapté : temps disponible, profil, passage de fiche */
+.daymin{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.daymin .chip{min-height:44px;flex:1;justify-content:center;font-weight:600}
+.daymin .chip[aria-pressed="true"]{color:var(--hero)}
+.pq{display:grid;gap:8px}
+.passage{border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:12px 14px;display:grid;gap:6px}
+.passage ul{margin:0;padding-left:1.2em;display:grid;gap:4px;color:var(--muted)}
+.passage .on{color:var(--ink);font-weight:600}
+.passage b{display:inline}

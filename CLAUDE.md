@@ -23,6 +23,7 @@ Site statique en HTML/CSS/JS, sans compilation ni framework. Publié par GitHub 
   - `QDATA` (QCM), `FDATA` (cartes) ;
   - `CAS` (cas pratiques) et les fiches.
 - `js/app.js` : toute l'interface. Le rendu passe par des vues `vAccueil`, `vQcm`, `vCartes`, `vFiches`, `vCas` et `vExamen`, et la route est le hash de l'URL. L'état `S` est gardé en localStorage avec le préfixe `rsp:`.
+- `js/learn.js` : apprentissage adapté (profil, niveau par thème, mémoire, fiche d'abord, passage après deux erreurs). Chargé avant `app.js`.
 - `js/sync.js` : synchronisation Supabase de la progression et connexion par lien magique.
 - `sw.js` : service worker pour le hors ligne. **Incrémenter `rsp-vN` à chaque modification publiée**, sinon les téléphones gardent l'ancienne version. Le site est servi depuis le cache : une nouvelle version s'affiche à l'ouverture suivante. Tout nouveau fichier du site doit être ajouté à `FILES`.
 - `css/style.css` : couleurs en variables, avec thèmes clair et sombre.

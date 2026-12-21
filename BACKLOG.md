@@ -73,8 +73,9 @@ Réponses de l'utilisateur : garder les deux voies (externe classique = QCM math
 
 ## Phase 8 — Refonte et apprentissage (questionnaire du 2026-12-21)
 - ☑ **V1. Refonte visuelle « bleu marine »** (rsp-v48) : en-tête marine et filet rouge, police Libre Franklin, menu en haut sur PC, thèmes en liste, bande jaune et rouge retirée, bouton « Lancer » gardé sur téléphone, plein écran pendant une session sur téléphone.
-- ☐ 🎨 **V2. Apprentissage adapté à la personne** : s'appuyer sur la recherche, maquette avant de coder.
-- ☐ ❓ **V3. Dépôt de documents plus simple** : un endroit où déposer sans passer par Claude Code, puis rangement dans `cours/`.
+- ☑ **V2. Apprentissage adapté à la personne** (rsp-v49) : trois questions de profil, durée 5/15/30 min, fiche d'abord pour un débutant, dates réglées sur la mémoire, passage de la fiche après deux erreurs. Code dans `js/learn.js`. Un passage est trouvé pour environ 130 questions seulement (pas en maths).
+- ☑ **V3. Dépôt de documents** : dossier Google Drive privé « Révisions pompier - à trier ». L'utilisateur dit « trie le dossier », les fichiers sont téléchargés puis rangés dans `cours/`.
+- Ordre choisi pour la suite : questions des fiches SDIS 83, recherche (T4), questions avec images, sauvegarde (T3), maths et étude de texte au format 2025.
 - Accord donné pour tirer des questions des documents internes du SDIS 83 (les fichiers eux-mêmes ne sont jamais publiés).
 
 ## Phase T — Technique (en parallèle)
