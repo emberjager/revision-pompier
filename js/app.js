@@ -113,6 +113,8 @@ const ICON = {
   cartes: svg('<rect x="3" y="7" width="13" height="14" rx="2"/><path d="M8 3h11a2 2 0 0 1 2 2v12"/>'),
   plus: svg('<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>'),
   play: svg('<path d="M8 5v14l11-7z" fill="currentColor"/>'),
+  user: svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>'),
+  x: svg('<path d="M5 5l14 14M19 5L5 19"/>'),
   star: svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/>', 20),
   redo: svg('<path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5"/>', 20),
   auto: svg('<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/>'),
@@ -134,22 +136,23 @@ $("#theme-btn").addEventListener("click", () => { setTheme({auto:"light", light:
 
 /* ---------- En-tête : objectif et onglets ---------- */
 function renderObj(){
-  $("#obj").innerHTML = Object.entries(LV).map(([k,v]) => `<button type="button" id="obj-${k}" data-obj="${k}" aria-pressed="${S.obj===k}">${v}</button>`).join("");
+  $("#obj").innerHTML = Object.entries(LV).map(([k,v]) => `<option value="${k}" ${S.obj===k?"selected":""}>${v}</option>`).join("");
 }
-$("#obj").addEventListener("click", e => {
-  const b = e.target.closest("button[data-obj]"); if(!b) return;
-  S.obj = b.dataset.obj; save(); renderObj(); quiz=null; deck=null; casRun=null; render();
+$("#obj").addEventListener("change", e => {
+  S.obj = e.target.value; save(); renderObj(); quiz=null; deck=null; casRun=null; render();
 });
 const ROUTES = {accueil:"Accueil", niveau:"Mon niveau", qcm:"QCM", cartes:"Cartes", fiches:"Fiches", cas:"Cas pratiques", examen:"Examen blanc", oral:"Oral", sport:"Sport", reglages:"Réglages", signalements:"Mes signalements"};
 function route(){ const h=location.hash.slice(1); return ROUTES[h]?h:"accueil"; }
 const go = r => { if(route()===r) render(); else location.hash = r; };
 /* Navigation : onglets en haut sur PC ; sur téléphone, barre flottante en bas + bouton rond « Lancer » */
 const BAR = ["accueil","qcm","cartes"];
+const TABS = ["accueil","qcm","cartes","fiches","cas","examen","oral","sport","niveau","classement"];
 let moreOpen = false;
 const quizRunning = () => !!(quiz && !quiz.empty && quiz.i < quiz.items.length);
 function renderTabs(){
   const r = route();
-  $("#tabs").innerHTML = Object.entries(ROUTES).filter(([k])=>k!=="reglages"&&k!=="signalements"&&k!=="mesq").map(([k,v]) => `<a href="#${k}" ${r===k?'aria-current="page"':''}>${v}</a>`).join("");
+  $("#tabs").innerHTML = TABS.filter(k=>ROUTES[k]).map(k => `<a href="#${k}" ${r===k?'aria-current="page"':''}>${ROUTES[k]}</a>`).join("");
+  const ab = $("#acct-btn"), an = ROUTES.compte || "Mon compte"; ab.title = an; ab.innerHTML = `${ICON.user}<span>${esc(an)}</span>`;
   const more = Object.keys(ROUTES).filter(k=>!BAR.includes(k) && (k!=="signalements" || S.rep.length));
   const cur = k => r===k ? 'aria-current="page"' : "";
   $("#bnav").innerHTML = `<div class="more" id="more" ${moreOpen?"":"hidden"}>${more.map(k=>`<a href="#${k}" ${cur(k)}>${ROUTES[k]}</a>`).join("")}</div>
@@ -314,51 +317,54 @@ function vAccueil(){
     const prog = tq.filter(q=>S.qp[q.id] && boxOf(S.qp[q.id])<MASTER).length;
     let n = 0, c = 0; tq.forEach(q => { const p=S.qp[q.id]; if(p){ n+=p.n; c+=p.c; } });
     const td = tq.filter(q=>isDue(S.qp[q.id])).length;
-    return `<div class="trow"><div class="name">${badge(t)}<div>${TH[t].n}<small>${m} / ${tq.length} maîtrisées${n?` · ${pct(c,n)} % de bonnes réponses`:""}${td?` · <b class="due">${td} à revoir</b>`:""}</small></div></div><div class="bar duo" title="${m} maîtrisées, ${prog} en cours"><i style="width:${pct(m,tq.length)}%"></i><i class="mid" style="width:${pct(prog,tq.length)}%"></i></div><button type="button" class="btn" data-quiz="${t}">Quiz</button></div>`;
+    return `<div class="trow"><div class="name">${TH[t].n}${n||td?`<small>${[n?`${pct(c,n)} % de réussite`:"", td?`<b class="due">${td} à revoir</b>`:""].filter(Boolean).join(" · ")}</small>`:""}</div><div class="bar duo" title="${m} maîtrisées, ${prog} en cours"><i style="width:${pct(m,tq.length)}%"></i><i class="mid" style="width:${pct(prog,tq.length)}%"></i></div><span class="cnt num" title="Questions maîtrisées">${m} / ${tq.length}</span><button type="button" class="btn" data-quiz="${t}" aria-label="Quiz ${TH[t].n}">Quiz</button></div>`;
   }).join("");
   const quick = (S.last ? `<button type="button" class="qbtn" data-last><span class="qi">${ICON.redo}</span><span><b>Relancer le dernier quiz</b><small>${esc(cfgName(S.last))}</small></span></button>` : "")
     + S.presets.map((f,i)=>`<button type="button" class="qbtn" data-p="${i}"><span class="qi">${ICON.star}</span><span><b>${esc(f.name)}</b>${f.name!==cfgName(f)?`<small>${esc(cfgName(f))}</small>`:""}</span></button>`).join("");
   return `
   ${wt.prev && !wt.seen ? bilanHtml(wt, true) : ""}
+  <div class="home"><div class="home-l">
   <section class="panel daycard">
-    <div class="day-top"><span class="label">Session du jour · ${LV[S.obj]}</span>${jx}</div>
+    <div class="day-top"><span class="label">Session du jour</span>${jx}</div>
     ${wt.final ? `<p class="wkline"><b>Dernière semaine :</b> révision générale, pas de thème imposé.</p>` : wt.focus.length ? `<p class="wkline"><span class="label">Thème de la semaine</span> ${focusNames(wt.focus)}</p>` : ""}
-    ${p.n ? `<div><div class="day-n num">${p.n}<span> questions</span></div>
+    ${p.n ? `<div><div class="day-n num">${p.n} question${p.n>1?"s":""}</div>
       <p class="day-mix">${p.due?`<b class="due">${p.due} à revoir</b>`:"0 à revoir"} · ${p.fresh} nouvelle${p.fresh>1?"s":""} · ≈ ${p.min} min</p>${p.carry?`<p class="carry">Dont <b>${p.carry} question${p.carry>1?"s":""} de rattrapage</b> : ${p.miss.length===1?`prévue${p.carry>1?"s":""} ${fmtDay(p.miss[0][0])}`:`prévues sur ${p.miss.length} jours`}, pas encore faite${p.carry>1?"s":""}.</p>`:""}${p.need?`<p class="muted" style="font-size:.85rem">Pour tout voir une semaine avant le concours : ${p.need} nouvelle${p.need>1?"s":""} par jour.</p>`:""}</div>
       <button type="button" class="btn primary big" data-quiz="day">Commencer</button>`
     : `<p class="lead">Tout est à jour : rien à revoir aujourd'hui et toutes les questions ont été vues. Fais un quiz rapide ou un examen blanc.</p>
       <button type="button" class="btn primary big" data-quiz="mix">Quiz rapide · 10 questions</button>`}
     <div class="day-foot">
-      <div class="day-goal"><span class="muted"><b class="num">${done}</b> / ${S.goal} réponses aujourd'hui${done>=S.goal?" · objectif atteint":""}</span><div class="progress big"><i style="width:${Math.min(100,pct(done,S.goal))}%"></i></div></div>
-      <div class="streak ${st?"on":""}" title="Jours consécutifs avec l'objectif atteint"><b class="num">${st}</b><span>jour${st>1?"s":""} de série${bestStreak()>st?` · record ${bestStreak()}`:""}</span></div>
+      <div class="day-goal"><div class="day-row"><span><b class="num">${done}</b> / ${S.goal} réponses aujourd'hui${done>=S.goal?" · objectif atteint":""}</span><span class="streak" title="Jours consécutifs avec l'objectif atteint">${st} jour${st>1?"s":""} de série${bestStreak()>st?` · record ${bestStreak()}`:""}</span></div><div class="progress big"><i style="width:${Math.min(100,pct(done,S.goal))}%"></i></div></div>
     </div>
     ${dueCards?`<div><button type="button" class="btn" id="go-cards">Cartes à revoir (${dueCards})</button></div>`:""}
   </section>
   ${runsHtml()}
-  <div class="motiv">${gradeCard()}${prepMini()}</div>
+  ${prepMini()}
+  <div class="hbtns">
+    <button type="button" class="btn" data-quiz="mix">Quiz rapide</button>
+    <button type="button" class="btn" data-quiz="err" ${errs?"":"disabled"}>Mes erreurs (${errs})</button>
+    <button type="button" class="btn" data-quiz="fav" ${nFav?"":"disabled"}>Favoris (${nFav})</button>
+    <a class="btn" href="#examen">Examen blanc</a>
+  </div>
+  ${gradeCard()}
   ${quick?`<section class="quick"><span class="label">Lancer vite</span><div class="qlist">${quick}</div></section>`:""}
+  </div><div class="home-r">
   <div class="stats">
     <div class="stat"><b class="num">${mastered}<span style="font-size:1rem"> / ${qs.length}</span></b><span>questions maîtrisées</span></div>
     <div class="stat"><b class="num">${known}<span style="font-size:1rem"> / ${fs.length}</span></b><span>cartes connues</span></div>
     <div class="stat"><b class="num">${doneC}<span style="font-size:1rem"> / ${cases.length}</span></b><span>cas pratiques faits</span></div>
     <div class="stat"><b class="num">${lastEx?String(lastEx.note).replace(".",","):"–"}<span style="font-size:1rem"> / 20</span></b><span>dernier examen blanc</span></div>
   </div>
-  <div class="row">
-    <button type="button" class="btn" data-quiz="mix">Quiz rapide · 10 questions</button>
-    <button type="button" class="btn" data-quiz="err" ${errs?"":"disabled"}>Revoir mes erreurs (${errs})</button>
-    <button type="button" class="btn" data-quiz="fav" ${nFav?"":"disabled"}>★ Mes favoris (${nFav})</button>
-    <a class="btn" href="#examen">Examen blanc</a>
-  </div>
-  <section style="display:grid;gap:10px"><h3>Par thème</h3>
-    <p class="muted" style="font-size:.9rem">Une question est maîtrisée quand tu l'as réussie ${MASTER} fois de suite, à quelques jours d'écart.</p>
+  <section style="display:grid;gap:12px"><h2>Par thème</h2>
+    <p class="muted" style="font-size:.93rem">Une question est maîtrisée quand tu l'as réussie ${MASTER} fois de suite, à quelques jours d'écart.</p>
     <details class="fiche corr"><summary>Comment marche la révision espacée ?</summary>
       <p>Chaque question est rangée dans une boîte, de 0 à 5. Une bonne réponse la fait monter d'une boîte, une erreur la renvoie en boîte 0.</p>
       <p>Plus la boîte est haute, plus la question revient tard : demain (boîte 0 ou 1), puis dans 3, 7, 14 et 30 jours. Une bonne réponse donnée en hésitant laisse la question dans sa boîte et la fait revenir plus tôt.</p>
       <p>La session du jour reprend d'abord les questions arrivées à leur date (les plus en retard en premier), puis ajoute des nouvelles. Avec une date de concours, les délais sont raccourcis (jamais plus d'un tiers du temps restant) pour que tout soit revu avant le jour J. Aujourd'hui : <b>${dueQ().length} à revoir</b>.</p></details>
     <div class="legend muted"><span><i class="sw ok"></i>maîtrisées</span><span><i class="sw mid"></i>en cours</span></div>
     <div class="themes">${rows}</div></section>
-  <section style="display:grid;gap:10px"><h3>14 derniers jours</h3>
-    <div class="panel">${activity()}<p class="muted" style="font-size:.85rem">Le trait marque ton objectif du jour (${S.goal} réponses). Les jours où il est atteint sont en vert.</p></div></section>`;
+  <section style="display:grid;gap:12px"><h2>14 derniers jours</h2>
+    <div class="panel">${activity()}<p class="muted" style="font-size:.85rem">Le trait marque ton objectif du jour (${S.goal} réponses). Les jours où il est atteint sont en vert.</p></div></section>
+  </div></div>`;
 }
 function bindAccueil(){
   document.querySelectorAll("[data-quiz]").forEach(b => b.addEventListener("click", () => {
@@ -526,7 +532,7 @@ function bilanHtml(w, home){
 /* Carte compacte de l'accueil */
 function prepMini(){
   const r = readiness(), low = r.themes.filter(t=>t.n && t.seen).sort((a,b)=>a.s-b.s)[0];
-  return `<a class="panel prepmini" href="#niveau">${gauge(r.s, "sm")}<span><b>Prêt pour le concours</b><small>${low ? `Thème le plus faible : ${TH[low.t].n} (${low.s} %)` : "Fais quelques quiz pour voir ton niveau par thème"}</small></span><span class="go" aria-hidden="true">›</span></a>`;
+  return `<a class="panel prepmini" href="#niveau">${gauge(r.s, "sm")}<span><b>Prêt pour le concours</b><small>${daysLeft()>0 ? `Il reste ${daysLeft()} jour${daysLeft()>1?"s":""}. ` : ""}${low ? `Thème le plus faible : ${TH[low.t].n} (${low.s} %)` : "Fais quelques quiz pour voir ton niveau par thème"}</small></span><span class="go" aria-hidden="true">›</span></a>`;
 }
 
 /* ---------- Motivation : grades, série, messages, rappel quotidien ---------- */
@@ -1300,8 +1306,8 @@ function vQcm(){
   const reported = S.rep.some(r=>r.id===q.id);
   const count = quiz.sd ? `série ${quiz.score} · record ${Math.max(quiz.rec0, quiz.score)}` : `${quiz.i+1} / ${n} · ${quiz.score} juste${quiz.score>1?"s":""}`;
   return `<section style="display:grid;gap:14px">
-    <div class="qhead"><span class="label">${badge(q.t)} ${q.gen ? "Maths illimitées · "+MGEN.cats[q.gen] : TH[q.t].n}${quiz.sd?" · mort subite":""}</span><span class="num muted">${count}</span></div>
-    ${quiz.sd?"":`<div class="progress"><i style="width:${100*(quiz.i+(done?1:0))/n}%"></i></div>`}
+    <div class="runhead"><a class="runx" href="#accueil" aria-label="Quitter (tu pourras reprendre plus tard)">${ICON.x}</a><div class="qhead"><span class="label">${badge(q.t)} ${q.gen ? "Maths illimitées · "+MGEN.cats[q.gen] : TH[q.t].n}${quiz.sd?" · mort subite":""}</span><span class="num muted">${count}</span></div>
+    ${quiz.sd?"":`<div class="progress"><i style="width:${100*(quiz.i+(done?1:0))/n}%"></i></div>`}</div>
     ${quiz.t && !done ? `<div class="qtime"><div class="qtimer"><i id="qtbar" style="width:${100*(quiz.qLeft==null?1:quiz.qLeft/(quiz.t*1000))}%"></i></div><span class="num" id="qtsec">${Math.ceil((quiz.qLeft==null?quiz.t*1000:quiz.qLeft)/1000)} s</span></div>` : ""}
     ${done || q.gen ? "" : srsTag(q)}
     <p class="question">${q.q}</p>
@@ -1573,7 +1579,7 @@ function vCartes(){
   else if(deck.flip) btns = `<button type="button" class="btn" id="cno">À revoir <kbd class="muted">1</kbd></button><button type="button" class="btn primary" id="cyes">Je savais <kbd>2</kbd></button>`;
   else btns = `<button type="button" class="btn primary" id="cflip">Retourner</button>`;
   return `<section style="display:grid;gap:14px">
-    <div class="qhead"><span class="label">${badge(c.t)} ${TH[c.t].n}</span><span class="num muted">${deck.i+1} / ${deck.items.length}</span></div>
+    <div class="runhead"><a class="runx" href="#accueil" aria-label="Quitter (tu pourras reprendre plus tard)">${ICON.x}</a><div class="qhead"><span class="label">${badge(c.t)} ${TH[c.t].n}</span><span class="num muted">${deck.i+1} / ${deck.items.length}</span></div></div>
     <div class="flash qcard ${deck.flip?"on":""}" id="flash" ${vf?"":`role="button" tabindex="0" aria-label="Retourner la carte"`}>
       <div class="flash-in">
         <div class="face">${front}</div>
@@ -1640,7 +1646,7 @@ function vCas(){
   if(casRun.i>=c.steps.length) return `<section class="panel"><span class="label">${badge(c.t)} ${c.n}</span><div class="score num">${casRun.score}<span style="font-size:1.6rem"> / ${c.steps.length}</span></div><p class="lead">bonnes décisions.</p><div class="row"><button type="button" class="btn primary" id="cas-back">Autres cas</button><button type="button" class="btn" id="cas-again">Recommencer</button></div></section>`;
   const st = c.steps[casRun.i], done = casRun.picked!==null;
   return `<section style="display:grid;gap:14px">
-    <div class="qhead"><span class="label">${badge(c.t)} ${c.n}</span><span class="num muted">Étape ${casRun.i+1} / ${c.steps.length}</span></div>
+    <div class="runhead"><a class="runx" href="#accueil" aria-label="Quitter (tu pourras reprendre plus tard)">${ICON.x}</a><div class="qhead"><span class="label">${badge(c.t)} ${c.n}</span><span class="num muted">Étape ${casRun.i+1} / ${c.steps.length}</span></div></div>
     ${casRun.i===0?`<p class="lead">${c.intro}</p>`:""}
     <div class="scene">${st.s}</div>
     <p class="question">${st.q}</p>
@@ -1860,8 +1866,8 @@ function vExamen(){
   const answered = exam.items.filter(exAns).length, A = exam.ann ? annOf(exam.ann) : null, sel = exSel(it);
   return `<section style="display:grid;gap:14px">
     ${A ? `<p class="muted" style="margin:0;font-size:.9rem">${A.support} <a href="${A.pdf}" target="_blank" rel="noopener">Ouvrir le sujet (PDF)</a></p>` : ""}
-    <div class="qhead"><span class="label">${A?A.titre:"Examen blanc"} · question ${exam.i+1} / ${n}</span><span class="timer num" id="extime" aria-label="Temps restant">${fmtTime(exam.end-Date.now())}</span></div>
-    <div class="progress"><i style="width:${100*answered/n}%"></i></div>
+    <div class="runhead"><a class="runx" href="#accueil" aria-label="Quitter (tu pourras reprendre plus tard)">${ICON.x}</a><div class="qhead"><span class="label">${A?A.titre:"Examen blanc"} · question ${exam.i+1} / ${n}</span><span class="timer num" id="extime" aria-label="Temps restant">${fmtTime(exam.end-Date.now())}</span></div>
+    <div class="progress"><i style="width:${100*answered/n}%"></i></div></div>
     <p class="question">${q.q}</p>
     ${exam.bar ? `<p class="muted" style="margin:-6px 0 0;font-size:.85rem">Une ou plusieurs bonnes réponses : coche toutes celles qui sont justes.</p>` : ""}
     <div class="opts">${it.order.map((oi,k)=>`<button type="button" class="opt ${sel.includes(oi)?"sel":""}" data-oi="${oi}" aria-pressed="${sel.includes(oi)}"><kbd>${exam.ann?"ABCDEF"[k]:k+1}</kbd><span>${exam.bar?(sel.includes(oi)?"☑ ":"☐ "):""}${q.o[oi]}</span></button>`).join("")}</div>
@@ -1898,6 +1904,7 @@ function render(){
   renderTabs(); renderStreak();
   const [v,b] = VIEWS[route()];
   $("#view").innerHTML = v(); b();
+  document.body.classList.toggle("focus", !!$("#view .runhead")); // session en cours : plein écran sur téléphone
   saveRun();
 }
 /* Sessions en cours gardées sur l'appareil (départ en intervention, appli fermée…) puis retrouvées à la réouverture.
@@ -1974,6 +1981,17 @@ document.addEventListener("keydown", e => {
   }
 });
 window.addEventListener("hashchange", () => { moreOpen = false; render(); window.scrollTo(0,0); });
+/* Nouvelle version : le service worker l'a téléchargée et a pris la main pendant que la page est ouverte.
+   Une session en cours est gardée (saveRun) et reprend après la mise à jour. */
+function showMaj(){
+  if($("#maj")) return;
+  const d = document.createElement("div"); d.id = "maj"; d.setAttribute("role","status");
+  d.innerHTML = '<span>Nouvelle version disponible</span><button type="button" class="btn primary">Mettre à jour</button><button type="button" class="majx" aria-label="Plus tard" title="Plus tard">×</button>';
+  d.querySelector(".btn").onclick = () => location.reload();
+  d.querySelector(".majx").onclick = () => d.remove();
+  document.body.appendChild(d);
+}
+if("serviceWorker" in navigator && navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener("controllerchange", showMaj);
 // Pastille « Hors ligne » de l'en-tête.
 const showNet = () => { $("#net").hidden = navigator.onLine; };
 window.addEventListener("online", showNet); window.addEventListener("offline", showNet); showNet();

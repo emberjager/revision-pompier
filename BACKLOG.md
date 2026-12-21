@@ -71,9 +71,15 @@ Réponses de l'utilisateur : garder les deux voies (externe classique = QCM math
 - ☑ **R8. Fiches synthèse par GTO/GDO** : une page par référentiel avec les chiffres clés, tirée des PDF de cours/ (toujours sourcée). Ne pas toucher aux fiches existantes (C4 en attente). → Fait : js/synth.js (13 référentiels, 136 chiffres clés repris des explications sourcées), section « Synthèses par référentiel » en bas de Fiches. Note : le GTO FDF varie sur le seuil CCFM/CCFS (14 t p. 15, 16 t dans le tableau des capacités).
 - ☑ **R9. Remettre dans l'ordre** (fait le 2026-11-11 : js/ordre.js, 11 séquences sourcées : MGO secours routier, 5 i, MGO incendie, champs communs, sauvetage-déblaiement, SMES, SOIEC, SAOIELC, message de compte rendu, phases d'une opération) : format QCM « Remettre dans l'ordre », glisser à la souris ou au doigt par la poignée, flèches ↑ ↓ au clavier, juste seulement si tout l'ordre est exact.
 
+## Phase 8 — Refonte et apprentissage (questionnaire du 2026-12-21)
+- ☑ **V1. Refonte visuelle « bleu marine »** (rsp-v48) : en-tête marine et filet rouge, police Libre Franklin, menu en haut sur PC, thèmes en liste, bande jaune et rouge retirée, bouton « Lancer » gardé sur téléphone, plein écran pendant une session sur téléphone.
+- ☐ 🎨 **V2. Apprentissage adapté à la personne** : s'appuyer sur la recherche, maquette avant de coder.
+- ☐ ❓ **V3. Dépôt de documents plus simple** : un endroit où déposer sans passer par Claude Code, puis rangement dans `cours/`.
+- Accord donné pour tirer des questions des documents internes du SDIS 83 (les fichiers eux-mêmes ne sont jamais publiés).
+
 ## Phase T — Technique (en parallèle)
 - ☑ **T1. Chargement plus rapide** (2026-12-21, rsp-v42) : polices hébergées dans fonts/ (7 graisses utilisées), supabase-js dans js/vendor chargé après le premier affichage, scripts en `defer`, site servi depuis le cache de l'appareil. data.js non découpé : inutile une fois en cache. Mesure avant (4G lente simulée) : 2,6 s et 22 requêtes.
-- ☐ **T2. Bandeau « nouvelle version disponible »** : le service worker détecte la mise à jour, avec un bouton « Mettre à jour » à la place du rechargement manuel.
+- ☑ **T2. Message « Nouvelle version disponible »** (2026-12-21, rsp-v48) : bouton « Mettre à jour », recherche d'une nouvelle version au retour sur l'appli (une fois par heure au plus). Visible à partir de la version qui suivra la v48.
 - ☐ **T3. Export / restauration de la progression** : fichier JSON à télécharger et à réimporter.
 - ☐ **T4. Recherche globale** : un mot, par exemple « LDV », cherché dans les questions, les explications et les cartes, avec un lien vers la question.
 - ☑ **T5. Hors ligne fiable** (2026-12-21, rsp-v43) : tout le site, polices et supabase-js compris, est gardé sur l'appareil ; les réponses données hors ligne partent au retour du réseau. Pastille « Hors ligne » dans l'en-tête (choix A).

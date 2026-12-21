@@ -1,8 +1,8 @@
 // Le site est servi depuis le téléphone (rapide, et marche sans réseau). Une nouvelle version (rsp-vN)
-// se télécharge en entier en arrière-plan et s'affiche à l'ouverture suivante : INCRÉMENTER rsp-vN à chaque publication.
-const CACHE = "rsp-v47";
+// se télécharge en entier en arrière-plan ; un message « Mettre à jour » s'affiche, sinon elle apparaît à l'ouverture suivante : INCRÉMENTER rsp-vN à chaque publication.
+const CACHE = "rsp-v48";
 const FILES = ["./", "index.html", "css/style.css", "js/config.js", "js/data.js", "js/var.js", "js/multi.js", "js/ordre.js", "js/gen.js", "js/annales.js", "js/synth.js", "js/app.js", "js/sync.js", "manifest.webmanifest", "icons/icon.svg", "js/vendor/supabase-2.45.4.js",
-  "fonts/barlow-400.woff2", "fonts/barlow-500.woff2", "fonts/barlow-600.woff2", "fonts/barlow-700.woff2", "fonts/barlow-condensed-700.woff2", "fonts/barlow-condensed-800.woff2", "fonts/ibm-plex-mono-500.woff2"];
+  "fonts/libre-franklin.woff2"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, {cache: "reload"}))))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "rsp-state").map(k => caches.delete(k)))));
