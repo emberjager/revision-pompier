@@ -1951,4 +1951,7 @@ document.addEventListener("keydown", e => {
   }
 });
 window.addEventListener("hashchange", () => { moreOpen = false; render(); window.scrollTo(0,0); });
+// Pastille « Hors ligne » de l'en-tête.
+const showNet = () => { $("#net").hidden = navigator.onLine; };
+window.addEventListener("online", showNet); window.addEventListener("offline", showNet); showNet();
 restoreRun(); applyTheme(); renderObj(); render();

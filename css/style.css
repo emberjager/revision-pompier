@@ -44,6 +44,9 @@ button{font:inherit;color:inherit}
 .plate{font-family:var(--mono);font-size:.8rem;border:2px solid currentColor;border-radius:4px;padding:2px 6px;letter-spacing:.08em}
 .brand h1{font-size:clamp(1.6rem,4.5vw,2.3rem);font-weight:800;text-transform:uppercase;letter-spacing:.01em}
 .brand p{font-size:.85rem;opacity:.85}
+.netw{margin-left:auto;flex:none}
+.net{display:inline-flex;align-items:center;gap:6px;background:#fff;color:#1b1c1f;border-radius:999px;padding:6px 12px;font-size:.88rem;font-weight:700;white-space:nowrap}
+.net[hidden]{display:none}
 .stripes{height:10px;background:repeating-linear-gradient(135deg,var(--hivis) 0 14px,var(--band) 14px 28px)}
 .obj{display:flex;flex-wrap:wrap;gap:4px;background:rgba(0,0,0,.18);padding:4px;border-radius:8px}
 .obj button{border:0;background:transparent;color:var(--band-ink);padding:6px 10px;border-radius:6px;cursor:pointer;font-weight:600;font-size:.9rem}
@@ -271,6 +274,7 @@ a.btn{display:inline-flex;align-items:center}
   main{padding-block:18px 24px}
   .band-in{padding-block:10px;gap:8px}
   .brand p{display:none}
+  .brand{width:100%}
   .brand h1{font-size:1.4rem}
   .obj button{padding:8px 10px}
   body{padding-bottom:calc(92px + env(safe-area-inset-bottom,0px))}

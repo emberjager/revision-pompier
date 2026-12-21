@@ -75,7 +75,7 @@ Réponses de l'utilisateur : garder les deux voies (externe classique = QCM math
 - ☐ **T2. Bandeau « nouvelle version disponible »** : le service worker détecte la mise à jour, avec un bouton « Mettre à jour » à la place du rechargement manuel.
 - ☐ **T3. Export / restauration de la progression** : fichier JSON à télécharger et à réimporter.
 - ☐ **T4. Recherche globale** : un mot, par exemple « LDV », cherché dans les questions, les explications et les cartes, avec un lien vers la question.
-- ◐ **T5. Hors ligne fiable** (2026-12-21, rsp-v42) : tout le site, polices et supabase-js compris, est gardé sur l'appareil ; les réponses données hors ligne partent au retour du réseau. Reste l'indicateur « hors ligne » 🎨 (maquettes à valider).
+- ☑ **T5. Hors ligne fiable** (2026-12-21, rsp-v43) : tout le site, polices et supabase-js compris, est gardé sur l'appareil ; les réponses données hors ligne partent au retour du réseau. Pastille « Hors ligne » dans l'en-tête (choix A).
 - ☐ **T6. Emails de connexion** : SMTP personnalisé pour l'envoi des liens de connexion (feuille de route).
 
 ## Fait

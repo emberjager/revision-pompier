@@ -1,3 +1,7 @@
 # Tes cours restent sur ton PC : ils ne sont jamais publiés en ligne.
 cours/
 *.tmp
+# Structure de la base Supabase : gardée sur le PC seulement.
+supabase/
+# Supports téléchargés depuis Drive : jamais publiés.
+doc-drive/
