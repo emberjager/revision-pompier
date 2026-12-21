@@ -28,7 +28,12 @@ const S={
  cgfp:"(Code général de la fonction publique)",
  csi:"(Code de la sécurité intérieure)",
  l4:"(CGCT, art. L1424-4, Légifrance)",
- l7:"(CGCT, art. L1424-7, Légifrance)"
+ l7:"(CGCT, art. L1424-7, Légifrance)",
+ sap83:"(Fiches techniques SAP SDIS 83)",
+ div83:"(Interventions diverses SDIS 83, 2014)",
+ ani83:"(Interventions animalières SDIS 83, 2014)",
+ heli83:"(Flash info hélicoptère SDIS 83, 2021)",
+ sr83:"(Fiches techniques secours routiers SDIS 83, 2025)"
 };
 const M=(q,o,ok,e,s)=>({q,o,ok,e:e+" "+S[s]});
 return {
@@ -94,7 +99,13 @@ M("Quand interrompt-on immédiatement la mise en position neutre de la tête ?",
 M("Fracture ouverte : quels gestes sont corrects ?",["Ne pas toucher un morceau d'os visible","Couvrir la plaie qui ne saigne pas d'un pansement stérile avant d'immobiliser","Immobiliser en respectant la déformation","Remettre l'os visible sous la peau"],[0,1,2],
  "On ne touche pas l'os ni le corps étranger visible, on couvre la plaie non hémorragique d'un pansement stérile, puis on immobilise en respectant la déformation.","pse"),
 M("L'immobilisation par attelle est correcte si :",["Le segment blessé et les articulations au-dessus et en dessous sont immobilisés","L'attelle est bien fixée","La douleur diminue","L'extrémité du membre devient pâle et froide"],[0,1,2],
- "Les articulations sus et sous-jacentes sont prises, l'attelle tient, la douleur diminue et la circulation en aval reste correcte.","pse")
+ "Les articulations sus et sous-jacentes sont prises, l'attelle tient, la douleur diminue et la circulation en aval reste correcte.","pse"),
+M("Dans quels cas la SpO2 affichée par le moniteur n'est-elle pas fiable ?",["Intoxication au monoxyde de carbone","Vernis à ongles","Victime agitée","Capteur et brassard sur deux bras différents"],[0,1,2],
+ "Monoxyde de carbone, fumées, vernis, doigt sale et agitation faussent la mesure. Mettre le capteur et le brassard sur deux bras différents est la bonne pratique.","sap83"),
+M("Ceinture pelvienne : quelles affirmations sont exactes ?",["On note la date et l'heure de pose","On vérifie les poches de la victime","Elle peut être préparée d'avance sur le matelas à dépression","Les bords libres doivent se toucher"],[0,1,2],
+ "On garde 15 à 20 cm entre les bords. On cherche les objets restés dans les poches.","sap83"),
+M("Garrot chez l'adulte : quelles règles sont exactes ?",["On le laisse visible","On note l'heure de pose","On le pose sur un membre seulement","On le desserre toutes les 15 minutes"],[0,1,2],
+ "Il reste visible, l'heure est notée. Il n'est desserré que sur ordre d'un médecin.","sap83")
 ],
 inc:[
 M("Quelles sont des voies de pénétration des toxiques des fumées ?",["L'inhalation","L'ingestion","La voie percutanée","La voie oculaire"],[0,1,2,3],
@@ -220,7 +231,19 @@ M("Feu d'un engin agricole dans un champ : quels risques craindre ?",["La propag
 M("Exploitation agricole, présence d'animaux : quelles mesures prendre ?",["Limiter le deux-tons","Faire un périmètre de sécurité selon l'espèce","Interroger le propriétaire sur l'espèce et le nombre","Demander conseil au vétérinaire","Laisser le deux-tons pour éloigner les bêtes"],[0,1,2,3],
  "On évite d'ajouter au stress des bêtes, on se protège de leurs réactions et on s'appuie sur le propriétaire, le vétérinaire ou le conseiller technique.","agri"),
 M("Exploitation agricole, risque de pollution : que faire ?",["Maîtriser la quantité d'eau projetée","Réaliser des levées de terre","Obturer les bouches d'égout","Diluer à grande eau vers le fossé"],[0,1,2],
- "Dans tous les cas : maîtriser l'eau projetée, faire des levées de terre et obturer les bouches d'égout.","agri")
+ "Dans tous les cas : maîtriser l'eau projetée, faire des levées de terre et obturer les bouches d'égout.","agri"),
+M("Quelles règles s'appliquent au travail à la tronçonneuse ?",["Ne pas couper au-dessus de la poitrine","Se placer en amont sur une pente","Garder 4,50 m entre les intervenants","Monter dans l'arbre avec la tronçonneuse"],[0,1,2],
+ "On ne grimpe jamais dans l'arbre avec la tronçonneuse, et on garde ses distances.","div83"),
+M("Équipement en inondation : que faut-il éviter ?",["Porter des waders ou des bottes","S'attacher avec une corde","Porter un gilet de sauvetage","Porter le casque F2"],[0,1],
+ "Pas de waders ni de bottes, et aucune corde attachée au sauveteur. Gilet et casque F2 sont portés.","div83"),
+M("Quand l'engagement à pied dans une zone inondée est-il interdit ?",["Le courant dépasse 1 m/s","L'eau dépasse la taille","L'eau arrive aux chevilles, sans courant","Il pleut"],[0,1],
+ "Une seule de ces deux conditions suffit : plus de 1 m/s, ou de l'eau au-dessus de la taille.","div83"),
+M("Destruction d'un nid de guêpes : quelles pratiques sont correctes ?",["Travailler en binôme","Vérifier la tenue de son collègue","Verser de l'essence dans le nid","Frapper le tronc pour les faire sortir"],[0,1],
+ "En binôme, avec contrôle mutuel des tenues. Jamais d'essence ni de coups sur le tronc.","ani83"),
+M("Zone de poser d'un hélicoptère : quels sols faut-il éviter ?",["Sol poussiéreux","Sol sablonneux","Sol caillouteux","Sol dur et presque plat"],[0,1,2],
+ "Le souffle peut projeter des graviers à plus de 40 m. On choisit un sol dur et à peu près plan.","heli83"),
+M("Près d'un hélicoptère, rotor tournant : quelles règles sont exactes ?",["Attendre l'accord de l'équipage","Se baisser sans courir","Tenir les objets longs à l'horizontale","Passer par l'arrière pour gagner du temps"],[0,1,2],
+ "On approche par l'avant, jamais par l'arrière : l'équipage ne peut pas te voir.","heli83")
 ],
 sr:[
 M("Lesquelles de ces actions font partie de la méthode des « 5 I » pour sécuriser un véhicule ?",["Identifier","Inspecter","Interdire","Isoler"],[0,1,2,3],
@@ -250,7 +273,9 @@ M("Outils de désincarcération : quelles règles de sécurité sont exactes ?",
 M("Semi-remorque transportant de l'hydrogène, fuite ou feu : quelles règles s'appliquent ?",["Ne pas intervenir dessus, sauf pour dégager une personne","Établir une zone d'exclusion de 50 m","Chercher une fuite enflammée à l'imagerie thermique","S'approcher au plus près pour éteindre la torchère"],[0,1,2],
  "Pas d'action sur la semi-remorque sauf dégagement nécessaire d'une personne, exclusion de 50 m, imagerie thermique pour repérer une fuite enflammée.","route"),
 M("Véhicule au gaz en feu dans un tunnel : pourquoi est-ce plus dangereux qu'à l'air libre ?",["Les parois peuvent réfléchir la torchère","Les effets d'une explosion de réservoir sont accentués","Le gaz est confiné en cas de fuite","Le gaz perd toute son inflammabilité"],[0,1,2],
- "Réflexion des torchères sur les parois, explosions accentuées par les parois et la voûte, confinement du gaz en cas de fuite.","route")
+ "Réflexion des torchères sur les parois, explosions accentuées par les parois et la voûte, confinement du gaz en cas de fuite.","route"),
+M("Coupe du pare-brise : quelles précautions respiratoires sont correctes ?",["Mettre le FFP2 avant de commencer la coupe","Protéger aussi le personnel du VSAV à proximité","Ne plus toucher le masque une fois en place","Retirer le masque dès que le verre se fend"],[0,1,2],
+ "Toute personne proche respire la poussière de verre : équipiers, personnel du VSAV et victime sont protégés.","sr83")
 ],
 fdf:[
 M("Quelles conditions favorisent un embrasement généralisé éclair en feu de forêt ?",["Plus de 35 °C à l'ombre","Hygrométrie inférieure à 30 %","Végétation à essences volatiles (romarin, thym…)","Pluie récente"],[0,1,2],

@@ -5,3 +5,5 @@ cours/
 supabase/
 # Supports téléchargés depuis Drive : jamais publiés.
 doc-drive/
+# Sujets et corrigés du concours (jamais publiés)
+sujet-et-corrigé/
