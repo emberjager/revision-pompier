@@ -71,15 +71,11 @@ Réponses de l'utilisateur : garder les deux voies (externe classique = QCM math
 - ☑ **R9. Remettre dans l'ordre** (fait le 2026-11-11 : js/ordre.js, 11 séquences sourcées : MGO secours routier, 5 i, MGO incendie, champs communs, sauvetage-déblaiement, SMES, SOIEC, SAOIELC, message de compte rendu, phases d'une opération) : format QCM « Remettre dans l'ordre », glisser à la souris ou au doigt par la poignée, flèches ↑ ↓ au clavier, juste seulement si tout l'ordre est exact.
 
 ## Phase T — Technique (en parallèle)
-- ☐ **T1. Chargement plus rapide** :
-  - ne charger que les graisses de police utilisées et précharger ;
-  - charger supabase-js en différé ;
-  - découper `data.js` par thème si besoin ;
-  - mesurer avant et après.
+- ☑ **T1. Chargement plus rapide** (2026-12-21, rsp-v42) : polices hébergées dans fonts/ (7 graisses utilisées), supabase-js dans js/vendor chargé après le premier affichage, scripts en `defer`, site servi depuis le cache de l'appareil. data.js non découpé : inutile une fois en cache. Mesure avant (4G lente simulée) : 2,6 s et 22 requêtes.
 - ☐ **T2. Bandeau « nouvelle version disponible »** : le service worker détecte la mise à jour, avec un bouton « Mettre à jour » à la place du rechargement manuel.
 - ☐ **T3. Export / restauration de la progression** : fichier JSON à télécharger et à réimporter.
 - ☐ **T4. Recherche globale** : un mot, par exemple « LDV », cherché dans les questions, les explications et les cartes, avec un lien vers la question.
-- ☐ **T5. Hors ligne fiable** : mettre en cache les polices et supabase-js, et afficher un indicateur « hors ligne ». Les réponses sont gardées puis synchronisées au retour du réseau.
+- ◐ **T5. Hors ligne fiable** (2026-12-21, rsp-v42) : tout le site, polices et supabase-js compris, est gardé sur l'appareil ; les réponses données hors ligne partent au retour du réseau. Reste l'indicateur « hors ligne » 🎨 (maquettes à valider).
 - ☐ **T6. Emails de connexion** : SMTP personnalisé pour l'envoi des liens de connexion (feuille de route).
 
 ## Fait

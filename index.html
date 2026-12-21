@@ -8,9 +8,8 @@
 <meta name="theme-color" content="#c11f2a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500&display=swap">
+<link rel="preload" href="fonts/barlow-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 <script>try{var t=JSON.parse(localStorage.getItem("rsp:theme"));if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}</script>
 </head>
@@ -40,17 +39,16 @@
   <p>Ta progression est enregistrée sur cet appareil, et synchronisée entre tes appareils quand tu es connecté (« Se connecter », dans le menu « Plus » sur téléphone).</p>
 </footer>
 <nav class="bnav" id="bnav" aria-label="Navigation rapide"></nav>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script src="js/config.js"></script>
-<script src="js/data.js"></script>
-<script src="js/var.js"></script>
-<script src="js/multi.js"></script>
-<script src="js/ordre.js"></script>
-<script src="js/gen.js"></script>
-<script src="js/annales.js"></script>
-<script src="js/synth.js"></script>
-<script src="js/app.js"></script>
-<script src="js/sync.js"></script>
+<script defer src="js/config.js"></script>
+<script defer src="js/data.js"></script>
+<script defer src="js/var.js"></script>
+<script defer src="js/multi.js"></script>
+<script defer src="js/ordre.js"></script>
+<script defer src="js/gen.js"></script>
+<script defer src="js/annales.js"></script>
+<script defer src="js/synth.js"></script>
+<script defer src="js/app.js"></script>
+<script defer src="js/sync.js"></script>
 <script>
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     navigator.serviceWorker.register("sw.js").catch(() => {});

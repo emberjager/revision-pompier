@@ -1,7 +1,6 @@
 /* ---------- Compte et synchronisation (Supabase) ---------- */
-const SB = (window.supabase && window.RSP_CONFIG)
-  ? window.supabase.createClient(RSP_CONFIG.supabaseUrl, RSP_CONFIG.supabaseKey, {auth:{flowType:"implicit", persistSession:true, detectSessionInUrl:true}})
-  : null;
+// La librairie (js/vendor) est chargée après le premier affichage : voir startSync() en bas du fichier.
+let SB = null, sbLoading = true;
 const acct = {user:null, pseudo:"", status:"", info:"", sent:"", busy:false, lastSync:null, recovery:false};
 const escHtml = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 
@@ -95,6 +94,7 @@ function setTabLabel(){ ROUTES.compte = acct.user ? (acct.pseudo || "Mon compte"
 
 /* ---------- Vue Compte ---------- */
 function vCompte(){
+  if(!SB && sbLoading) return `<section style="display:grid;gap:8px"><h2>Compte</h2><p class="lead">Chargement…</p></section>`;
   if(!SB) return `<section style="display:grid;gap:8px"><h2>Compte</h2><p class="lead">La connexion n'est pas disponible (pas de réseau ?). Tu peux réviser normalement : ta progression reste sur cet appareil et sera synchronisée à ta prochaine connexion.</p></section>`;
   if(acct.recovery) return `
     <section style="display:grid;gap:8px"><span class="label">Compte</span><h2>Nouveau mot de passe</h2></section>
@@ -228,6 +228,7 @@ async function loadLb(){
 function vClassement(){
   const head = `<section style="display:grid;gap:8px"><span class="label">Motivation</span><h2>Classement du CIS</h2>
     <p class="lead">Entre collègues, pour se motiver : les réponses de la semaine et le grade de chacun.</p></section>`;
+  if(!SB && sbLoading) return head + `<div class="panel"><p class="muted">Chargement…</p></div>`;
   if(!SB) return head + `<div class="panel"><p class="muted">Pas de connexion pour l'instant : le classement s'affichera quand le réseau reviendra.</p></div>`;
   if(!acct.user) return head + `<div class="panel"><p>Connecte-toi pour voir le classement et y participer.</p><div><a class="btn primary" href="#compte">Se connecter</a></div></div>`;
   if(!inLb()) return head + `<form class="panel" id="lbjoin">
@@ -266,7 +267,8 @@ VIEWS.classement = [vClassement, bindClassement];
 ROUTES.compte = "Se connecter";
 VIEWS.compte = [vCompte, bindCompte];
 
-if(SB){
+function startSync(){
+  SB = window.supabase.createClient(RSP_CONFIG.supabaseUrl, RSP_CONFIG.supabaseKey, {auth:{flowType:"implicit", persistSession:true, detectSessionInUrl:true}});
   SB.auth.onAuthStateChange((event, session) => {
     if(event === "PASSWORD_RECOVERY"){ acct.recovery = true; setTimeout(() => { location.hash = "compte"; render(); }, 0); }
     const u = session ? session.user : null;
@@ -284,5 +286,19 @@ if(SB){
     }
   });
   document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && acct.user) pull(); });
+  // Retour du réseau : on envoie les réponses données hors ligne (sans compte ouvert, on retente d'abord la session).
+  window.addEventListener("online", () => { if(acct.user) pull(); else SB.auth.getSession(); });
 }
+function loadSync(){
+  const s = document.createElement("script");
+  s.src = "js/vendor/supabase-2.45.4.js";
+  s.onload = () => { sbLoading = false; startSync(); syncView(); };
+  s.onerror = () => { sbLoading = false; syncView(); };
+  document.head.append(s);
+}
+// Seules les pages qui dépendent de la connexion sont redessinées.
+const syncView = () => { if(["compte","classement"].includes(route())) render(); };
 render();
+// Lien reçu par e-mail (jeton dans l'adresse) : tout de suite ; sinon une fois la page affichée.
+if(/access_token|error_description/.test(location.hash)) loadSync();
+else requestAnimationFrame(() => setTimeout(loadSync, 0));
