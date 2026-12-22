@@ -83,7 +83,7 @@ Réponses de l'utilisateur : garder les deux voies (externe classique = QCM math
 - ☑ **T1. Chargement plus rapide** (2026-12-21, rsp-v42) : polices hébergées dans fonts/ (7 graisses utilisées), supabase-js dans js/vendor chargé après le premier affichage, scripts en `defer`, site servi depuis le cache de l'appareil. data.js non découpé : inutile une fois en cache. Mesure avant (4G lente simulée) : 2,6 s et 22 requêtes.
 - ☑ **T2. Message « Nouvelle version disponible »** (2026-12-21, rsp-v48) : bouton « Mettre à jour », recherche d'une nouvelle version au retour sur l'appli (une fois par heure au plus). Visible à partir de la version qui suivra la v48.
 - ☐ **T3. Export / restauration de la progression** : fichier JSON à télécharger et à réimporter.
-- ☐ **T4. Recherche globale** : un mot, par exemple « LDV », cherché dans les questions, les explications et les cartes, avec un lien vers la question.
+- ✓ **T4. Recherche globale** (rsp-v51) : loupe dans l'en-tête (touche / sur PC), page #recherche (js/search.js). Questions, fiches, chiffres clés, cas pratiques ; sans accents, début des mots, une faute acceptée si rien ne correspond ; réponse cachée, filtre par thème, « S'entraîner sur ces questions » (40 max), 5 dernières recherches sur l'appareil.
 - ☑ **T5. Hors ligne fiable** (2026-12-21, rsp-v43) : tout le site, polices et supabase-js compris, est gardé sur l'appareil ; les réponses données hors ligne partent au retour du réseau. Pastille « Hors ligne » dans l'en-tête (choix A).
 - ☐ **T6. Emails de connexion** : SMTP personnalisé pour l'envoi des liens de connexion (feuille de route).
 

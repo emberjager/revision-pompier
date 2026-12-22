@@ -156,6 +156,7 @@ let moreOpen = false;
 const quizRunning = () => !!(quiz && !quiz.empty && quiz.i < quiz.items.length);
 function renderTabs(){
   const r = route();
+  { const sb = $("#srch-btn"); if(r==="recherche") sb.setAttribute("aria-current","page"); else sb.removeAttribute("aria-current"); }
   $("#tabs").innerHTML = TABS.filter(k=>ROUTES[k]).map(k => `<a href="#${k}" ${r===k?'aria-current="page"':''}>${ROUTES[k]}</a>`).join("");
   const ab = $("#acct-btn"), an = ROUTES.compte || "Mon compte"; ab.title = an; ab.innerHTML = `${ICON.user}<span>${esc(an)}</span>`;
   const more = Object.keys(ROUTES).filter(k=>!BAR.includes(k) && (k!=="signalements" || S.rep.length));
@@ -1650,6 +1651,7 @@ function synthSection(){
 function bindFiches(){
   bindChips(render);
   document.querySelectorAll("[data-quiz]").forEach(b=>b.onclick=()=>{ startQuiz([b.dataset.quiz],10,"all"); location.hash="qcm"; });
+  srOpenFiche();
 }
 
 /* ---------- Cas pratiques ---------- */
@@ -1927,6 +1929,7 @@ function render(){
 /* Sessions en cours gardées sur l'appareil (départ en intervention, appli fermée…) puis retrouvées à la réouverture.
    L'examen blanc garde son temps restant : le chrono est en pause tant que l'appli est fermée. */
 const QBY = new Map([...ALLQ, ...MULTI, ...ORDRE].map(q=>[q.id,q]));
+ROUTES.recherche = "Rechercher"; VIEWS.recherche = [vRecherche, bindRecherche];
 ROUTES.mesq = "Mes questions"; VIEWS.mesq = [vMesq, bindMesq]; VIEWS.oral = [vOral, bindOral]; VIEWS.sport = [vSport, bindSport];
 injectMine();
 function saveRun(){
@@ -1967,6 +1970,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 document.addEventListener("keydown", e => {
   if((e.target.closest && e.target.closest("input,textarea,select")) || e.ctrlKey || e.metaKey || e.altKey) return;
   const r = route(), kx = keyIdx(e.key);
+  if(e.key==="/" && r!=="recherche" && !quizRunning() && !(exam && !exam.done)){ e.preventDefault(); go("recherche"); return; }
   if(r==="qcm" && quiz && !quiz.empty && !quiz.pre && quiz.i<quiz.items.length){
     const it=quiz.items[quiz.i], key=e.key.toLowerCase();
     if(e.key==="Escape" && quiz.repOpen){ quiz.repOpen=false; render(); }
