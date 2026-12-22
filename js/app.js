@@ -1712,7 +1712,7 @@ const annItem = (A, x) => ({q:{id:"ann:"+A.id+":"+x.n, q:`<b>Question ${x.n}.</b
 const annOf = id => (typeof ANNALES!=="undefined" ? ANNALES : []).find(a=>a.id===id);
 function startAnnale(id){
   const A = annOf(id); if(!A) return;
-  exam = {f:"ann", ann:id, bar:true, pen:A.pen, items:A.qs.map(x=>annItem(A,x)), i:0, start:Date.now(), end:Date.now()+A.min*60000, min:A.min, done:false, confirm:false};
+  exam = {f:"ann", ann:id, bar:true, sys:A.sys||0, pen:A.pen, items:A.qs.map(x=>annItem(A,x)), i:0, start:Date.now(), end:Date.now()+A.min*60000, min:A.min, done:false, confirm:false};
   runExamTimer();
 }
 // Formats d'après la note de cadrage indicative des épreuves du concours externe de caporal de SPP.
@@ -1772,10 +1772,10 @@ function exLabel(e){
 }
 function annSection(){
   if(typeof ANNALES==="undefined" || !ANNALES.length) return "";
-  return `<section class="panel" style="display:grid;gap:10px"><span class="label">Annales officielles · session 2023</span>
-    <h3 style="margin:0">Sujets du 21 novembre 2023 (SDIS 35)</h3>
-    <p class="muted" style="font-size:.9rem;margin:0">Vrais sujets du concours, en conditions réelles : chrono, cases à cocher, barème du sujet (−0,5 par réponse fausse ou incomplète sur les QCM). Ouvre le PDF officiel pour lire le texte support. Aucun corrigé officiel n'est publié : la correction affichée est une <b>correction proposée</b>, justifiée par le texte, le calcul ou un guide ; les réponses douteuses sont signalées.</p>
-    <div style="display:grid;gap:8px">${ANNALES.map(a=>`<div class="ocrit"><div><b>${a.titre}</b><small>${a.voie} · ${a.epreuve} · ${a.qs.length} questions · ${a.min} min · <a href="${a.pdf}" target="_blank" rel="noopener">sujet PDF</a></small></div><button type="button" class="btn" data-ann="${a.id}">Commencer</button></div>`).join("")}</div>
+  return `<section class="panel" style="display:grid;gap:10px"><span class="label">Annales officielles · sessions 2023 et 2025</span>
+    <h3 style="margin:0">Les vrais sujets du concours</h3>
+    <p class="muted" style="font-size:.9rem;margin:0">Vrais sujets, mot pour mot, en conditions réelles : chrono, cases à cocher et barème écrit sur le sujet (2023 : −0,5 par réponse fausse ou incomplète ; 2025 : 1, 0,5 ou 0 point, jamais de points retirés). Pour l'étude de texte, ouvre le PDF officiel pour lire le texte support. Aucun corrigé officiel n'est publié : la correction affichée est une <b>correction proposée</b>, justifiée par le texte, le calcul ou un guide ; les réponses douteuses sont signalées.</p>
+    <div style="display:grid;gap:8px">${ANNALES.map(a=>`<div class="ocrit"><div><b>${a.titre}</b><small>${a.voie} · ${a.epreuve} · ${a.sujet||"SDIS 35"} · ${a.date} · ${a.qs.length} questions · ${a.min} min${a.pdf?` · <a href="${a.pdf}" target="_blank" rel="noopener">sujet PDF</a>`:""}</small></div><button type="button" class="btn" data-ann="${a.id}">Commencer</button></div>`).join("")}</div>
   </section>`;
 }
 function exHistory(){
@@ -1874,7 +1874,7 @@ function vExamen(){
       <div class="score num">${noteFr(exam.note)}<span style="font-size:1.6rem"> / 20</span></div>
       <p class="lead">${exam.ok} bonnes réponses sur ${n} (${pctOk} %) en ${Math.round(exam.used/60000)} min. ${exam.note>=14?"Très bon niveau : continue à t'entraîner en conditions réelles.":exam.note>=10?"La moyenne est là. Reprends les questions ratées ci-dessous.":"En dessous de la moyenne : travaille les thèmes faibles avec les révisions du jour, puis refais un examen."}</p>
       ${exam.sys===25 ? exResult25(n, nNone) : exam.bar ? `<p class="muted" style="margin:0">Barème concours : ${exam.ok} juste${exam.ok>1?"s":""} (+${exam.ok}), ${nBad} fausse${nBad>1?"s":""} ou incomplète${nBad>1?"s":""}${exam.pen?` (−${noteFr(nBad*exam.pen)})`:" (sans pénalité)"}, ${nNone} sans réponse : ${noteFr(Math.round(exam.pts*10)/10)} point${Math.abs(exam.pts)>1?"s":""} sur ${n}${exam.pts<0?", note ramenée à 0":""}.</p>` : ""}
-      ${A ? `<p class="muted" style="margin:0;font-size:.9rem">Correction proposée, pas de corrigé officiel. ${A.note} <a href="${A.pdf}" target="_blank" rel="noopener">Sujet officiel (PDF)</a></p>` : ""}
+      ${A ? `<p class="muted" style="margin:0;font-size:.9rem">Correction proposée, pas de corrigé officiel. ${A.note}${A.pdf?` <a href="${A.pdf}" target="_blank" rel="noopener">Sujet officiel (PDF)</a>`:""}</p>` : ""}
       ${exam.note<5 ? `<p class="explain no" style="margin:0"><b>Note éliminatoire</b> Au concours, une note inférieure à 5 / 20 à une épreuve écrite élimine le candidat. (${CADRAGE})</p>` : ""}
       ${A ? "" : `<p class="muted" style="font-size:.9rem">Les questions ratées reviendront dans tes révisions du jour.</p>`}
       <div class="row"><button type="button" class="btn primary" id="exnew">Nouvel examen</button><a class="btn" href="#accueil">Tableau de bord</a></div>
@@ -1884,7 +1884,7 @@ function vExamen(){
   const it = exam.items[exam.i], q = it.q;
   const answered = exam.items.filter(exAns).length, A = exam.ann ? annOf(exam.ann) : null, sel = exSel(it);
   return `<section style="display:grid;gap:14px">
-    ${A ? `<p class="muted" style="margin:0;font-size:.9rem">${A.support} <a href="${A.pdf}" target="_blank" rel="noopener">Ouvrir le sujet (PDF)</a></p>` : ""}
+    ${A ? `<p class="muted" style="margin:0;font-size:.9rem">${A.support}${A.pdf?` <a href="${A.pdf}" target="_blank" rel="noopener">Ouvrir le sujet (PDF)</a>`:""}</p>` : ""}
     <div class="runhead"><a class="runx" href="#accueil" aria-label="Quitter (tu pourras reprendre plus tard)">${ICON.x}</a><div class="qhead"><span class="label">${A?A.titre:"Examen blanc"} · question ${exam.i+1} / ${n}</span><span class="timer num" id="extime" aria-label="Temps restant">${fmtTime(exam.end-Date.now())}</span></div>
     <div class="progress"><i style="width:${100*answered/n}%"></i></div></div>
     <p class="question">${q.q}</p>
